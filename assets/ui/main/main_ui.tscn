@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/ui/main/main_ui.gd" id="1_owr0e"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/main_bg.tscn" id="2_mffc0"]
+[ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="3_21688"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_batgioi.tscn" id="4_2uclq"]
+[ext_resource type="Script" path="res://assets/ui/main/hero_runner.gd" id="5_kd28v"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_duongtang.tscn" id="6_58akl"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner.tscn" id="7_apris"]
+
+[node name="MainUI" type="Control" unique_id=324773771]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 941.0
+offset_bottom = 1672.0
+script = ExtResource("1_owr0e")
+
+[node name="MainBG" type="Control" parent="." unique_id=802733526 instance=ExtResource("2_mffc0")]
+anchors_preset = 0
+offset_right = 941.0
+offset_bottom = 1672.0
+script = ExtResource("3_21688")
+
+[node name="Slots" type="Node2D" parent="." unique_id=1330690876]
+
+[node name="Slot_1" type="Marker2D" parent="Slots" unique_id=1742545783]
+position = Vector2(540, 1235)
+
+[node name="Slot_2" type="Marker2D" parent="Slots" unique_id=298703141]
+position = Vector2(390, 1235)
+
+[node name="Slot_3" type="Marker2D" parent="Slots" unique_id=365644827]
+position = Vector2(240, 1235)
+
+[node name="Slot_4" type="Marker2D" parent="Slots" unique_id=1256705413]
+position = Vector2(90, 1235)
+
+[node name="Hero_BatGioi" type="SubViewportContainer" parent="." unique_id=255449122 instance=ExtResource("4_2uclq")]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 945.0
+offset_right = 390.0
+offset_bottom = 1285.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("5_kd28v")
+
+[node name="Hero_DuongTang" type="SubViewportContainer" parent="." unique_id=396088466 instance=ExtResource("6_58akl")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 945.0
+offset_right = 540.0
+offset_bottom = 1285.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("5_kd28v")
+
+[node name="Hero" type="SubViewportContainer" parent="." unique_id=1520986331 instance=ExtResource("7_apris")]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 945.0
+offset_right = 690.0
+offset_bottom = 1285.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("5_kd28v")

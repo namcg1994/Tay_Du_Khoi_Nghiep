@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview – Main UI road loop</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1530; }
+  body { display: flex; align-items: center; justify-content: center; }
+
+  /* Khung 9:16 giống màn dọc mobile; mọi kích thước tính theo ảnh gốc 941x1672 */
+  #stage {
+    --scale: 1;
+    position: relative;
+    width: calc(941px * var(--scale));
+    height: calc(1672px * var(--scale));
+    overflow: hidden;
+    background: #2a1f4a;
+  }
+  .layer { position: absolute; left: 0; width: 100%; image-rendering: auto; }
+  .layer img { display: block; width: 100%; height: auto; }
+
+  /* Lớp đường: lặp ngang vô hạn bằng background-repeat-x + animate background-position-x
+     đúng 1 chu kỳ tile => điểm cuối trùng điểm đầu => không giật. */
+  #road {
+    background-image: url("BG_MainUI_Road_Tile_v01.png");
+    background-repeat: repeat-x;
+    background-size: auto 100%;
+    animation: road-scroll var(--period, 3s) linear infinite;
+    will-change: background-position;
+  }
+  @keyframes road-scroll {
+    from { background-position-x: 0; }
+    to   { background-position-x: var(--shift, -208px); }   /* = -(độ rộng tile đã scale) */
+  }
+  .paused #road { animation-play-state: paused; }
+
+  #hud {
+    position: fixed; top: 8px; left: 8px; z-index: 9;
+    font: 13px/1.4 system-ui, sans-serif; color: #fff;
+    background: rgba(0,0,0,.55); padding: 8px 10px; border-radius: 8px;
+  }
+  #hud label { display: block; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Toạ độ (px, theo ảnh gốc) lấy từ assets/ui/main/layout.json sau khi build; giá trị dưới là mặc định -->
+  <div class="layer" id="city"><img src="BG_MainUI_Static_v01.png" alt=""></div>
+  <div class="layer" id="road"></div>
+</div>
+
+<div id="hud">
+  <b>Road loop</b>
+  <label>Tốc độ (px/s gốc) <input id="speed" type="range" min="0" max="1200" value="400"> <span id="speedv">400</span></label>
+  <label><input id="dir" type="checkbox"> Chạy ngược chiều</label>
+  <label><input id="pause" type="checkbox"> Tạm dừng</label>
+</div>
+
+<script>
+(async () => {
+  const stage = document.getElementById('stage');
+  const road  = document.getElementById('road');
+  const city  = document.getElementById('city');
+
+  const layout = await fetch('layout.json').then(r => r.json()).catch(() => null);
+  if (!layout) { console.warn('Thiếu layout.json – chạy tools/build_road_assets.py trước'); return; }
+
+  const S = Math.min(innerWidth / layout.width, innerHeight / layout.height, 1);
+  stage.style.setProperty('--scale', S);
+  city.style.top = '0'; city.style.height = layout.height * S + 'px';
+  road.style.top = layout.road.top * S + 'px'; road.style.height = (layout.road.bottom - layout.road.top) * S + 'px';
+
+  const speed = document.getElementById('speed'), speedv = document.getElementById('speedv');
+  const dir = document.getElementById('dir'), pause = document.getElementById('pause');
+
+  function apply() {
+    const tileW = layout.road.tile_width * S;              // px trên màn hình
+    const pxPerSec = Math.max(1, +speed.value) * S;
+    speedv.textContent = speed.value;
+    road.style.setProperty('--period', (tileW / pxPerSec) + 's');
+    road.style.setProperty('--shift', (dir.checked ? tileW : -tileW) + 'px');
+    stage.classList.toggle('paused', pause.checked);
+  }
+  [speed, dir, pause].forEach(el => el.addEventListener('input', apply));
+  apply();
+})();
+</script>
+</body>
+</html>

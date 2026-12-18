@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/fx/ngo_khong/phan_than/phan_than_vfx.gd" id="1_vfx"]
+
+[node name="PhanThanVFX" type="Node2D"]
+script = ExtResource("1_vfx")

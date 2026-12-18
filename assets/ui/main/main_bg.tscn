@@ -1,0 +1,71 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/BG_MainUI_Static_v01.png" id="2_static"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/BG_MainUI_City_Tile_v01.png" id="3_city"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/BG_MainUI_Road_Tile_v01.png" id="4_road"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/BG_MainUI_Foreground_Tile_v01.png" id="5_fore"]
+[ext_resource type="Shader" path="res://assets/ui/main/road_scroll.gdshader" id="6_shader"]
+[ext_resource type="Shader" path="res://assets/ui/main/fire_scroll.gdshader" id="7_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/FX_MainUI_FireMask_City_v01.png" id="8_mask_city"]
+[ext_resource type="Texture2D" path="res://assets/ui/main/FX_MainUI_FireMask_Foreground_v01.png" id="9_mask_fore"]
+
+[sub_resource type="ShaderMaterial" id="Mat_city"]
+shader = ExtResource("7_fire")
+shader_parameter/fire_mask = ExtResource("8_mask_city")
+shader_parameter/repeats = 0.5
+shader_parameter/scroll_offset = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_road"]
+shader = ExtResource("6_shader")
+shader_parameter/repeats = 4.4809
+shader_parameter/scroll_offset = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_fore"]
+shader = ExtResource("7_fire")
+shader_parameter/fire_mask = ExtResource("9_mask_fore")
+shader_parameter/repeats = 0.5
+shader_parameter/scroll_offset = 0.0
+
+[node name="MainBG" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 941.0
+offset_bottom = 1672.0
+script = ExtResource("1_script")
+
+[node name="Static" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 941.0
+offset_bottom = 1672.0
+texture = ExtResource("2_static")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="."]
+texture_repeat = 2
+material = SubResource("Mat_city")
+layout_mode = 0
+offset_right = 941.0
+offset_bottom = 992.0
+texture = ExtResource("3_city")
+expand_mode = 1
+
+[node name="Road" type="TextureRect" parent="."]
+texture_repeat = 2
+material = SubResource("Mat_road")
+layout_mode = 0
+offset_top = 1040.0
+offset_right = 941.0
+offset_bottom = 1310.0
+texture = ExtResource("4_road")
+expand_mode = 1
+
+[node name="Foreground" type="TextureRect" parent="."]
+texture_repeat = 2
+material = SubResource("Mat_fore")
+layout_mode = 0
+offset_top = 1310.0
+offset_right = 941.0
+offset_bottom = 1672.0
+texture = ExtResource("5_fore")
+expand_mode = 1

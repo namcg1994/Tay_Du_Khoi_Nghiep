@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "hero_upgrade": {
+    "currency": "merit",
+    "level_cap": 50,
+    "start_merit": 20,
+    "stat_growth": 1.09,
+    "milestone_every": 10,
+    "milestone_mult": 1.2,
+    "cost_base": 60,
+    "cost_growth": 1.14,
+    "heroes": {
+      "duong_tang":   {"role": "buff",    "hp": 120, "atk": 10, "def": 8,  "atk_speed": 0.8, "cost_mult": 1.0},
+      "ngo_khong":    {"role": "dps",     "hp": 90,  "atk": 28, "def": 5,  "atk_speed": 1.0, "cost_mult": 1.25},
+      "bat_gioi":     {"role": "tank",    "hp": 220, "atk": 9,  "def": 14, "atk_speed": 0.8, "cost_mult": 0.9},
+      "sa_tang":      {"role": "support", "hp": 130, "atk": 9,  "def": 8,  "atk_speed": 0.8, "cost_mult": 0.9},
+      "bach_long_ma": {"role": "speed",   "hp": 100, "atk": 14, "def": 6,  "atk_speed": 1.5, "cost_mult": 1.0}
+    }
+  },
+  "stage": {
+    "per_chapter": 10,
+    "kills_per_stage": 10,
+    "enemy_hp0": 70,
+    "enemy_atk0": 9,
+    "enemy_hp_growth": 1.14,
+    "enemy_atk_growth": 1.125,
+    "enemy_def_ratio": 0.35,
+    "merit0": 5,
+    "merit_growth": 1.12,
+    "enemy_types": {
+      "thuc_tap": {"name": "Yêu Thực Tập", "hp": 0.7, "atk": 0.8, "merit": 0.7, "per10": 5},
+      "quan_ly":  {"name": "Yêu Quản Lý",  "hp": 2.0, "atk": 1.0, "merit": 1.6, "per10": 3},
+      "deadline": {"name": "Yêu Deadline", "hp": 0.9, "atk": 1.6, "merit": 1.1, "per10": 2}
+    },
+    "boss": {"name": "Bạch Cốt Tinh", "hp": 16.0, "atk": 2.0, "merit": 40.0}
+  },
+  "combat": {
+    "buff_team_atk": 1.10,
+    "stun_incoming": 0.90,
+    "heal_pct_per_s": 0.012,
+    "tank_aggro": 0.5,
+    "enemy_attack_interval": 1.2,
+    "attack_uptime": 0.85,
+    "spawn_walk_s": 3.0,
+    "clone_strike_atk_mult": 1.5,
+    "phan_than_cooldown": 20.0
+  },
+  "skills": {
+    "coaching": {
+      "name": "Buổi Coaching Thức Tỉnh",
+      "fps": 30,
+      "total_frames": 72,
+      "effect_frame": 21,
+      "sustain_start_frame": 29,
+      "recovery_start_frame": 61,
+      "cooldown": 20.0,
+      "shield_pct": 0.30,
+      "shield_duration": 6.0,
+      "stun_duration": 1.4,
+      "boss_stun_mult": 0.5
+    },
+    "nghi_trua": {
+      "name": "Nghỉ Trưa Nạp Năng Lượng",
+      "fps": 30,
+      "total_frames": 60,
+      "eat_start_frame": 15,
+      "effect_frame": 45,
+      "cooldown": 25.0,
+      "buff_duration": 17.0,
+      "atk_buff": 0.15,
+      "def_buff": 0.10
+    }
+  },
+  "defeat": {
+    "farm_button_after": 3
+  }
+}

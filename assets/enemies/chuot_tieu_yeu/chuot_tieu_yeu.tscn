@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/enemies/chuot_tieu_yeu/chuot_tieu_yeu.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/enemies/chuot_tieu_yeu/CHAR_ChuotTieuYeu_Run_v01.png" id="2_tex"]
+
+[node name="ChuotTieuYeu" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+
+[node name="Rig" type="Node2D" parent="."]
+
+[node name="Body" type="Node2D" parent="Rig"]
+
+[node name="Sprite" type="Sprite2D" parent="Rig/Body"]
+texture_filter = 5
+texture = ExtResource("2_tex")
+hframes = 8

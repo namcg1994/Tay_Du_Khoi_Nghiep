@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/ui/main/hero_runner.gd" id="1_j4jay"]
+[ext_resource type="PackedScene" path="res://assets/characters/bat_gioi/CHAR_BatGioi_v01.tscn" id="2_0mgow"]
+
+[sub_resource type="Environment" id="Environment_ae4nr"]
+ambient_light_source = 2
+ambient_light_color = Color(0.78039217, 0.7607843, 0.8509804, 1)
+ambient_light_energy = 0.85
+
+[node name="HeroRunner" type="SubViewportContainer" unique_id=255449122]
+offset_right = 300.0
+offset_bottom = 340.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("1_j4jay")
+
+[node name="Viewport" type="SubViewport" parent="." unique_id=1349769716]
+own_world_3d = true
+transparent_bg = true
+msaa_3d = 1
+size = Vector2i(300, 340)
+render_target_update_mode = 4
+
+[node name="Camera" type="Camera3D" parent="Viewport" unique_id=619926342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 5)
+projection = 1
+size = 1.4166666
+near = 0.1
+far = 20.0
+
+[node name="Sun" type="DirectionalLight3D" parent="Viewport" unique_id=755888975]
+transform = Transform3D(0.8660254, -0.3213938, 0.38302222, 0, 0.76604444, 0.6427876, -0.5, -0.55667037, 0.66341394, 0, 0, 0)
+light_color = Color(1, 0.94509804, 0.8392157, 1)
+light_energy = 1.1
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Viewport" unique_id=1943817459]
+environment = SubResource("Environment_ae4nr")
+
+[node name="Character" type="Node3D" parent="Viewport" unique_id=1890110463 instance=ExtResource("2_0mgow")]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 0, 0, 0)
