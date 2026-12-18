@@ -15,12 +15,15 @@ const UIKit := preload("res://assets/ui/main/ui_kit.gd")
 const HudBar := preload("res://assets/ui/main/hud_bar.gd")
 const UpgradePanel := preload("res://assets/ui/main/hero_upgrade_panel.gd")
 const NavBar := preload("res://assets/ui/main/nav_bar.gd")
-const MAIN_UI := preload("res://assets/ui/main/main_ui.tscn")
-const PHAN_THAN_VFX := preload("res://assets/fx/ngo_khong/phan_than/phan_than_vfx.tscn")
-const COACHING_VFX := preload("res://assets/fx/duong_tang/coaching/coaching_vfx.tscn")
+## Scene (.tscn) giữ dạng ĐƯỜNG DẪN và load() lúc cần, KHÔNG preload: editor tải từng script để dựng tài liệu
+## ("Updating scripts documentation"), preload scene ở đây kéo theo cả 4 model 3D + texture + shader => mở dự án lần đầu
+## trên Windows (D3D12) bị treo rất lâu ở bước đó. _scene() giữ scene đã tải trong cache tĩnh (như preload cũ: tải 1 lần, dùng mãi).
+const MAIN_UI_PATH := "res://assets/ui/main/main_ui.tscn"
+const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/phan_than/phan_than_vfx.tscn"
+const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
-const NGHI_TRUA_VFX := preload("res://assets/fx/bat_gioi/nghi_trua/nghi_trua_vfx.tscn")
+const NGHI_TRUA_VFX_PATH := "res://assets/fx/bat_gioi/nghi_trua/nghi_trua_vfx.tscn"
 const SideMenu := preload("res://assets/ui/main/side_menu.gd")
 const BattleField := preload("res://assets/ui/main/battle_field.gd")
 const LootLayer := preload("res://assets/ui/main/loot_layer.gd")
@@ -29,6 +32,15 @@ const GameState := preload("res://core/economy/game_state.gd")
 const StageModel := preload("res://core/economy/stage_model.gd")
 const HeroProgress := preload("res://core/economy/hero_progress.gd")
 const GameConfig := preload("res://core/game_config.gd")
+
+static var _scene_cache: Dictionary = {}   # path -> PackedScene, xem chú thích ở MAIN_UI_PATH
+
+
+static func _scene(path: String) -> PackedScene:
+	if not _scene_cache.has(path):
+		_scene_cache[path] = load(path)
+	return _scene_cache[path]
+
 
 const DEMO_PARTY_HP := 1000.0     # máu đội giả định khi chưa có GameState (chế độ demo/tool chụp ảnh)
 const SAVE_INTERVAL := 5.0
@@ -109,6 +121,9 @@ var _save_timer: Timer
 
 
 func _ready() -> void:
+	# Tải sẵn mọi scene ngay khi mở màn (như preload cũ) để lần tung kỹ năng đầu tiên không bị khựng vì đọc đĩa.
+	for path in [MAIN_UI_PATH, PHAN_THAN_VFX_PATH, COACHING_VFX_PATH, NGHI_TRUA_VFX_PATH]:
+		_scene(path)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var insets := _safe_insets()
 	_build(insets.x, insets.y)
@@ -155,7 +170,7 @@ func _build(inset_top: float, inset_bottom: float) -> void:
 	battle.clip_contents = true
 	battle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(battle)
-	main_ui = MAIN_UI.instantiate()
+	main_ui = _scene(MAIN_UI_PATH).instantiate()
 	main_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_ui.position = Vector2(0, -(BATTLE_CROP_TOP + inset_bottom))
 	battle.add_child(main_ui)
@@ -468,7 +483,7 @@ func cast_nghi_trua() -> bool:
 			upgrade_panel.toast("Bát Giới còn %ds nữa mới được nghỉ trưa tiếp!" % ceili(nghi_trua.cooldown_left), C_BAD)
 		return false
 	if _nghi_trua_fx == null:
-		_nghi_trua_fx = NGHI_TRUA_VFX.instantiate()
+		_nghi_trua_fx = _scene(NGHI_TRUA_VFX_PATH).instantiate()
 		main_ui.add_child(_nghi_trua_fx)          # thêm sau Hero => vẽ đè lên Hero
 		_nghi_trua_fx.z_index = BattleField.Z_SKILL_FX
 	nghi_trua.cast()
@@ -507,7 +522,7 @@ func cast_coaching() -> bool:
 			upgrade_panel.toast("Coaching còn %ds nữa mới họp lại được!" % ceili(coaching.cooldown_left), C_BAD)
 		return false
 	if _coaching_fx == null:
-		_coaching_fx = COACHING_VFX.instantiate()
+		_coaching_fx = _scene(COACHING_VFX_PATH).instantiate()
 		main_ui.add_child(_coaching_fx)           # thêm sau Hero => vẽ đè lên Hero
 		_coaching_fx.z_index = BattleField.Z_SKILL_FX
 	coaching.cast()
@@ -536,7 +551,7 @@ func _on_coaching_effect(_shield: float, stun_s: float) -> void:
 ## target = điểm đích theo toạ độ main_ui (mặc định: lao tới quái gần đội nhất, chưa có quái thì bên phải Hero).
 func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 	if _phan_than_fx == null:
-		_phan_than_fx = PHAN_THAN_VFX.instantiate()
+		_phan_than_fx = _scene(PHAN_THAN_VFX_PATH).instantiate()
 		main_ui.add_child(_phan_than_fx)     # thêm sau Hero => vẽ đè lên Hero
 		_phan_than_fx.z_index = BattleField.Z_SKILL_FX
 		_phan_than_fx.clone_hit.connect(func(_i: int, pos: Vector2) -> void: field.clone_strike(pos))
