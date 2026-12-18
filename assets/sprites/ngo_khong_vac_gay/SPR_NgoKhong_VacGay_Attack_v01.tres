@@ -1,0 +1,53 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/ngo_khong_vac_gay/SPR_NgoKhong_VacGay_Attack_Sheet_v01.png" id="1_atk"]
+
+[sub_resource type="AtlasTexture" id="atk_0"]
+atlas = ExtResource("1_atk")
+region = Rect2(0, 0, 700, 680)
+
+[sub_resource type="AtlasTexture" id="atk_1"]
+atlas = ExtResource("1_atk")
+region = Rect2(700, 0, 700, 680)
+
+[sub_resource type="AtlasTexture" id="atk_2"]
+atlas = ExtResource("1_atk")
+region = Rect2(1400, 0, 700, 680)
+
+[sub_resource type="AtlasTexture" id="atk_3"]
+atlas = ExtResource("1_atk")
+region = Rect2(2100, 0, 700, 680)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 0.6,
+"texture": SubResource("atk_0")
+}, {
+"duration": 1.4,
+"texture": SubResource("atk_1")
+}, {
+"duration": 2.0,
+"texture": SubResource("atk_3")
+}, {
+"duration": 1.2,
+"texture": SubResource("atk_0")
+}],
+"loop": false,
+"name": &"attack_smash",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 0.8,
+"texture": SubResource("atk_0")
+}, {
+"duration": 2.2,
+"texture": SubResource("atk_2")
+}, {
+"duration": 1.2,
+"texture": SubResource("atk_0")
+}],
+"loop": false,
+"name": &"attack_thrust",
+"speed": 10.0
+}]
