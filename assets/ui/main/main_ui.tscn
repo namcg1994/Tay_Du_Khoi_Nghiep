@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/ui/main/main_bg.tscn" id="2_2uclq"]
 [ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="3_kd28v"]
 [ext_resource type="Script" path="res://assets/ui/main/hero_placeholder.gd" id="4_58akl"]
+[ext_resource type="PackedScene" path="res://assets/sprites/ngo_khong_vac_gay/SPR_NgoKhong_VacGay_v01.tscn" id="5_nkvg"]
 
 [node name="MainUI" type="Control" unique_id=1896315646]
 layout_mode = 3
@@ -73,12 +74,8 @@ mouse_filter = 2
 script = ExtResource("4_58akl")
 title = "Sa Tăng"
 
-[node name="Hero" type="Control" parent="." unique_id=1558850332]
-anchors_preset = 0
+[node name="Hero" parent="." unique_id=1558850332 instance=ExtResource("5_nkvg")]
 offset_left = 390.0
 offset_top = 945.0
 offset_right = 690.0
 offset_bottom = 1285.0
-mouse_filter = 2
-script = ExtResource("4_58akl")
-title = "Ngộ Không"
