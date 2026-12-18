@@ -1,0 +1,73 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/ngo_khong_vac_gay/SPR_NgoKhong_VacGay_Walk_Sheet_v01.png" id="1_walk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ngo_khong_vac_gay/SPR_NgoKhong_VacGay_Idle_Sheet_v01.png" id="2_idle"]
+
+[sub_resource type="AtlasTexture" id="walk_0"]
+atlas = ExtResource("1_walk")
+region = Rect2(0, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="walk_1"]
+atlas = ExtResource("1_walk")
+region = Rect2(600, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="walk_2"]
+atlas = ExtResource("1_walk")
+region = Rect2(1200, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="walk_3"]
+atlas = ExtResource("1_walk")
+region = Rect2(1800, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("2_idle")
+region = Rect2(0, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="idle_1"]
+atlas = ExtResource("2_idle")
+region = Rect2(600, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="idle_2"]
+atlas = ExtResource("2_idle")
+region = Rect2(1200, 0, 600, 680)
+
+[sub_resource type="AtlasTexture" id="idle_3"]
+atlas = ExtResource("2_idle")
+region = Rect2(1800, 0, 600, 680)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_3")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("walk_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("walk_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("walk_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("walk_3")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 8.0
+}]
