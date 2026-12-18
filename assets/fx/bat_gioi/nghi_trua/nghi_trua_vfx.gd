@@ -172,7 +172,7 @@ func _ready() -> void:
 	_buff_text = "CÔNG +%d%%  •  THỦ +%d%%" % [roundi(float(c["atk_buff"]) * 100.0), roundi(float(c["def_buff"]) * 100.0)]
 	for k in POSE_KINDS:
 		var ps := Sprite2D.new()
-		ps.texture = load(POSE_TEX_PATH % k) as Texture2D
+		ps.texture = load(POSE_TEX_PATH % k) as Texture2D if _art_ok(POSE_TEX_PATH % k) else null
 		ps.centered = false
 		ps.offset = -POSE_ANCHOR
 		ps.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -521,3 +521,13 @@ func _make_label() -> Label:
 	l.visible = false
 	add_child(l)
 	return l
+
+
+## Art 4 thầy trò có thể đang tạm tắt bằng .gdignore (xem assets/characters/TAT_TAM_THOI.md): khi đó bỏ qua, không load.
+static func _art_ok(path: String) -> bool:
+	var d := path.get_base_dir()
+	while d.begins_with("res://assets/characters"):
+		if FileAccess.file_exists(d.path_join(".gdignore")):
+			return false
+		d = d.get_base_dir()
+	return ResourceLoader.exists(path)
