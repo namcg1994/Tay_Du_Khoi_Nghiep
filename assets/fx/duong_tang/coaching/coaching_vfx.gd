@@ -196,7 +196,7 @@ func _ready() -> void:
 	for k in KINDS:
 		_tex[k] = load(TEX_PATH % k) as Texture2D
 	for k in POSE_KINDS:
-		_pose_tex[k] = load(POSE_TEX_PATH % k) as Texture2D
+		_pose_tex[k] = load(POSE_TEX_PATH % k) as Texture2D if _art_ok(POSE_TEX_PATH % k) else null
 		var ps := Sprite2D.new()
 		ps.texture = _pose_tex[k]
 		ps.centered = false
@@ -682,3 +682,13 @@ static func _ease_out_back(x: float) -> float:
 	var c1 := 1.70158
 	var c3 := c1 + 1.0
 	return 1.0 + c3 * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
+
+
+## Art 4 thầy trò có thể đang tạm tắt bằng .gdignore (xem assets/characters/TAT_TAM_THOI.md): khi đó bỏ qua, không load.
+static func _art_ok(path: String) -> bool:
+	var d := path.get_base_dir()
+	while d.begins_with("res://assets/characters"):
+		if FileAccess.file_exists(d.path_join(".gdignore")):
+			return false
+		d = d.get_base_dir()
+	return ResourceLoader.exists(path)

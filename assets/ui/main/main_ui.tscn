@@ -4,11 +4,6 @@
 [ext_resource type="PackedScene" path="res://assets/ui/main/main_bg.tscn" id="2_2uclq"]
 [ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="3_kd28v"]
 [ext_resource type="Script" path="res://assets/ui/main/hero_placeholder.gd" id="4_58akl"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_duongtang.tscn" id="5_apris"]
-[ext_resource type="Script" path="res://assets/ui/main/hero_runner.gd" id="6_y5mnc"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_batgioi.tscn" id="7_r1qux"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_satang.tscn" id="8_e7721"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner.tscn" id="9_enu1b"]
 
 [node name="MainUI" type="Control" unique_id=1896315646]
 layout_mode = 3
@@ -49,41 +44,41 @@ offset_bottom = 1210.0
 mouse_filter = 2
 script = ExtResource("4_58akl")
 
-[node name="Hero_DuongTang" type="SubViewportContainer" parent="." unique_id=21389170 instance=ExtResource("5_apris")]
-layout_mode = 0
+[node name="Hero_DuongTang" type="Control" parent="." unique_id=21389170]
+anchors_preset = 0
 offset_top = 880.0
 offset_right = 300.0
 offset_bottom = 1220.0
 mouse_filter = 2
-stretch = true
-script = ExtResource("6_y5mnc")
+script = ExtResource("4_58akl")
+title = "Đường Tăng"
 
-[node name="Hero_BatGioi" type="SubViewportContainer" parent="." unique_id=379218632 instance=ExtResource("7_r1qux")]
-layout_mode = 0
+[node name="Hero_BatGioi" type="Control" parent="." unique_id=379218632]
+anchors_preset = 0
 offset_left = 315.0
 offset_top = 890.0
 offset_right = 615.0
 offset_bottom = 1230.0
 mouse_filter = 2
-stretch = true
-script = ExtResource("6_y5mnc")
+script = ExtResource("4_58akl")
+title = "Bát Giới"
 
-[node name="Hero_SaTang" type="SubViewportContainer" parent="." unique_id=424724869 instance=ExtResource("8_e7721")]
-layout_mode = 0
+[node name="Hero_SaTang" type="Control" parent="." unique_id=424724869]
+anchors_preset = 0
 offset_left = 210.0
 offset_top = 925.0
 offset_right = 510.0
 offset_bottom = 1265.0
 mouse_filter = 2
-stretch = true
-script = ExtResource("6_y5mnc")
+script = ExtResource("4_58akl")
+title = "Sa Tăng"
 
-[node name="Hero" type="SubViewportContainer" parent="." unique_id=1558850332 instance=ExtResource("9_enu1b")]
-layout_mode = 0
+[node name="Hero" type="Control" parent="." unique_id=1558850332]
+anchors_preset = 0
 offset_left = 390.0
 offset_top = 945.0
 offset_right = 690.0
 offset_bottom = 1285.0
 mouse_filter = 2
-stretch = true
-script = ExtResource("6_y5mnc")
+script = ExtResource("4_58akl")
+title = "Ngộ Không"
