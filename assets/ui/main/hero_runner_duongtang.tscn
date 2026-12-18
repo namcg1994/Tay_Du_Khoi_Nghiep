@@ -8,33 +8,33 @@ ambient_light_source = 2
 ambient_light_color = Color(0.78039217, 0.7607843, 0.8509804, 1)
 ambient_light_energy = 0.85
 
-[node name="HeroRunner" type="SubViewportContainer" unique_id=396088466]
+[node name="HeroRunner" type="SubViewportContainer" unique_id=21389170]
 offset_right = 300.0
 offset_bottom = 340.0
 mouse_filter = 2
 stretch = true
 script = ExtResource("1_vy5y6")
 
-[node name="Viewport" type="SubViewport" parent="." unique_id=2073408668]
+[node name="Viewport" type="SubViewport" parent="." unique_id=219132040]
 own_world_3d = true
 transparent_bg = true
 msaa_3d = 1
 size = Vector2i(300, 340)
 render_target_update_mode = 4
 
-[node name="Camera" type="Camera3D" parent="Viewport" unique_id=2055559861]
+[node name="Camera" type="Camera3D" parent="Viewport" unique_id=1887626985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 5)
 projection = 1
 size = 1.4166666
 near = 0.1
 far = 20.0
 
-[node name="Sun" type="DirectionalLight3D" parent="Viewport" unique_id=1205625825]
+[node name="Sun" type="DirectionalLight3D" parent="Viewport" unique_id=1185043137]
 transform = Transform3D(0.8660254, -0.3213938, 0.38302222, 0, 0.76604444, 0.6427876, -0.5, -0.55667037, 0.66341394, 0, 0, 0)
 light_color = Color(1, 0.94509804, 0.8392157, 1)
 light_energy = 1.1
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="Viewport" unique_id=1370036187]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Viewport" unique_id=1621028233]
 environment = SubResource("Environment_tmywo")
 
 [node name="Character" type="Node3D" parent="Viewport" unique_id=977644363 instance=ExtResource("2_1i2am")]

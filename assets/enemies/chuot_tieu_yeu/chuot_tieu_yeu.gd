@@ -80,6 +80,7 @@ func _ready() -> void:
 	_shadow.color = Color(0.10, 0.06, 0.16, 0.30)
 	_bar = HpBar.new()
 	_bar.position = Vector2(0, -display_height - 6.0)
+	_bar.z_index = 2          # thanh máu luôn nổi trên hero đứng ngay sau quái (làn Bát Giới nằm sau Ngộ Không)
 	add_child(_bar)
 	reset()
 

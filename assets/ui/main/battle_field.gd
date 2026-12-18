@@ -3,7 +3,9 @@ extends Node2D
 ## Node2D là con của main_ui (cùng hệ toạ độ với Hero), thêm SAU các hero để quái vẽ đè lên.
 ##
 ## Đội chạy tại chỗ (mặt đường trôi), nên quái đi từ phải sang trái đến "vạch va chạm" CONTACT_X rồi xếp hàng
-## (con đầu hàng húc đội, con sau chờ). Ngộ Không đang là auto-attack GIẢ (chưa có hệ thống chiến đấu thật):
+## (con đầu hàng húc đội, con sau chờ). HÀNG ĐẦU CÓ HAI LÀN: làn 0 trước Ngộ Không (LANE_X[0], GROUND_Y), làn 1 trước Bát Giới
+## (LANE_B_X, LANE_B_Y). Quái mới vào làn ít quái hơn (con đầu -> Ngộ Không, con kế -> Bát Giới, rồi xen kẽ), mỗi làn có hàng
+## riêng và chỉ con đầu làn húc đội (rung đúng hero của làn). Ngộ Không đang là auto-attack GIẢ (chưa có hệ thống chiến đấu thật):
 ## cứ ATTACK_EVERY giây đánh con gần nhất trong tầm. Đổi chỗ này sang sát thương thật bằng cách gọi hit_enemy().
 ##
 ## Object Pooling: quái, tia chém, số sát thương đều tạo sẵn khi setup(), không new/free lúc chạy.
@@ -39,6 +41,20 @@ const GROUND_Y := 1235.0              # mặt đường: chân nhân vật (Slot
 const SPAWN_X := 1080.0               # ngoài mép phải (khung chiến đấu cắt ở 941)
 const CONTACT_X := 664.0              # vạch va chạm: ngay trước Ngộ Không (chân Hero ở x~551)
 const QUEUE_GAP := 122.0               # khoảng cách xếp hàng giữa các quái
+## Hàng đầu của đội có 2 người nên quái chia 2 LÀN: làn 0 đối đầu Ngộ Không (CONTACT_X, GROUND_Y), làn 1 đối đầu Bát Giới
+## (đứng xa hơn một chút: Slot_2 = (465,1180)). Quái mới chọn làn đang ít quái hơn => Ngộ Không đang có quái húc thì con kế tiếp
+## chạy sang chỗ Bát Giới; hai làn lệch nhau quá 1 con thì con cuối hàng làn nhiều chuyển sang làn ít.
+const LANE_B_X := 600.0
+const LANE_B_Y := 1180.0
+const LANE_X := [CONTACT_X, LANE_B_X]
+const LANE_Y := [GROUND_Y, LANE_B_Y]
+const LANE_SHIFT_SPEED := 260.0        # px/s: quái đổi làn trượt dọc theo trục y
+## Thứ tự vẽ theo chiều sâu (y chân lớn = gần camera = vẽ sau): Bát Giới < quái làn 1 < Ngộ Không < quái làn 0 < FX kỹ năng.
+const Z_LANE1 := 1
+const Z_HERO_FRONT := 2                # Ngộ Không (hero làn gần)
+const Z_LANE0 := 3
+const Z_SKILL_FX := 4                  # FX kỹ năng (main_screen) vẫn đè lên mọi hero/quái
+const Z_LANE_OF := [Z_LANE0, Z_LANE1]
 const POOL_SIZE := 8
 const LANES := [-14.0, 6.0, -4.0, 16.0]   # lệch y luân phiên để quái xếp hàng không đè khít nhau
 const MAX_ALIVE := 5
@@ -69,6 +85,7 @@ const INTERMISSION_WIPE := 2.0        # nghỉ sau khi cả đội gục
 
 var enabled := true
 var hero: Control                     # hero đứng đầu (rung nhẹ khi bị húc); có thể null
+var hero_b: Control                   # hero thứ hai hàng đầu (Bát Giới): rung khi quái làn 1 húc; có thể null
 var kills := 0
 var _spawned := 0
 
@@ -78,6 +95,8 @@ var _spawn_cd := 0.4
 var _atk_cd := 0.6
 var _hero_tween: Tween
 var _hero_base_x := 0.0
+var _hero_b_tween: Tween
+var _hero_b_base_x := 0.0
 var _sparks: Array[HitSpark] = []
 var _numbers: Array[Label] = []
 
@@ -158,10 +177,14 @@ func _ready() -> void:
 		_hero_base_x = hero.position.x
 
 
-## hero_node: Hero đứng đầu hàng (để rung khi bị húc).
-func setup(hero_node: Control) -> void:
+## hero_node: Hero đứng đầu hàng (để rung khi bị húc); second_node: người thứ hai hàng đầu (Bát Giới), có thể bỏ trống.
+func setup(hero_node: Control, second_node: Control = null) -> void:
 	hero = hero_node
 	_hero_base_x = hero.position.x
+	hero.z_index = Z_HERO_FRONT
+	hero_b = second_node
+	if hero_b != null:
+		_hero_b_base_x = hero_b.position.x
 
 
 ## Chuyển sang trận thật theo GameState. Gọi 1 lần sau setup().
@@ -185,7 +208,7 @@ func _process(delta: float) -> void:
 	if state != null:
 		if _pause > 0.0:
 			_pause -= delta
-			_update_queue()
+			_update_queue(delta)
 			return
 		state.party_hp = minf(state.party_max(), state.party_hp + CombatModel.heal_per_s(state.progress.levels) * delta)
 	_spawn_cd -= delta
@@ -193,7 +216,7 @@ func _process(delta: float) -> void:
 		_spawn_cd = randf_range(SPAWN_EVERY.x, SPAWN_EVERY.y)
 		if _alive.size() < MAX_ALIVE and not _pool.is_empty() and (state == null or _stage_idx < _stage_list.size()):
 			_spawn_enemy()
-	_update_queue()
+	_update_queue(delta)
 	_atk_cd -= delta
 	if _atk_cd <= 0.0:
 		_atk_cd = ATTACK_EVERY
@@ -224,15 +247,40 @@ func _spawn_enemy() -> void:
 		return
 	e.reset()
 	e.set_process(true)
-	e.position = Vector2(SPAWN_X + randf_range(0.0, 60.0), GROUND_Y + LANES[_spawned % LANES.size()])
+	var lane := _emptier_lane()
+	e.set_meta("lane", lane)
+	e.z_index = Z_LANE_OF[lane]
+	e.set_meta("jit", LANES[_spawned % LANES.size()] * 0.5)
+	e.position = Vector2(SPAWN_X + randf_range(0.0, 60.0), _lane_y(e))
 	_spawned += 1
 	e.move_speed = randf_range(430.0, 510.0)
 	if state != null:
 		_apply_enemy_data(e, _stage_list[_stage_idx])
 		_stage_idx += 1
-	e.stop_x = CONTACT_X + QUEUE_GAP * _alive.size()
+	e.stop_x = LANE_X[lane] + QUEUE_GAP * _lane_count(lane)
 	e.launch(e.stop_x)
 	_alive.append(e)
+
+
+func _lane(e: Node2D) -> int:
+	return int(e.get_meta("lane", 0))
+
+
+func _lane_y(e: Node2D) -> float:
+	return float(LANE_Y[_lane(e)]) + float(e.get_meta("jit", 0.0))
+
+
+func _lane_count(lane: int) -> int:
+	var n := 0
+	for e in _alive:
+		if e.is_alive() and _lane(e) == lane:
+			n += 1
+	return n
+
+
+## Làn ít quái hơn (bằng nhau thì làn 0 = Ngộ Không): con đầu tiên đến Ngộ Không, con kế sang Bát Giới, rồi xen kẽ.
+func _emptier_lane() -> int:
+	return 0 if _lane_count(0) <= _lane_count(1) else 1
 
 ## Gán chỉ số theo màn + dáng theo loại cho 1 quái vừa lấy từ pool (chỉ chế độ thật).
 func _apply_enemy_data(e: Node2D, data: Dictionary) -> void:
@@ -246,29 +294,47 @@ func _apply_enemy_data(e: Node2D, data: Dictionary) -> void:
 
 
 
-## Quái còn sống xếp theo x (gần đội nhất trước) => con đầu hàng đứng ở vạch va chạm và là con duy nhất húc đội.
-func _update_queue() -> void:
-	var live: Array[Node2D] = []
+## Mỗi làn: quái sống xếp theo x (gần đội nhất trước) => con đầu làn đứng ở vạch va chạm của làn và là con duy nhất của làn húc đội.
+## Hai làn lệch quá 1 con thì con cuối làn nhiều chuyển sang làn ít; quái trượt dần về y của làn mới.
+func _update_queue(delta: float = 0.0) -> void:
+	if _lane_count(0) - _lane_count(1) >= 2:
+		_move_rearmost(0, 1)
+	elif _lane_count(1) - _lane_count(0) >= 2:
+		_move_rearmost(1, 0)
+	for lane in 2:
+		var live: Array[Node2D] = []
+		for e in _alive:
+			if e.is_alive() and _lane(e) == lane:
+				live.append(e)
+		live.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.position.x < b.position.x)
+		for i in live.size():
+			live[i].stop_x = LANE_X[lane] + QUEUE_GAP * i
+			live[i].attack_enabled = (i == 0)
+			live[i].position.y = move_toward(live[i].position.y, _lane_y(live[i]), LANE_SHIFT_SPEED * delta)
+
+
+func _move_rearmost(from_lane: int, to_lane: int) -> void:
+	var rear: Node2D = null
 	for e in _alive:
-		if e.is_alive():
-			live.append(e)
-	live.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.position.x < b.position.x)
-	for i in live.size():
-		live[i].stop_x = CONTACT_X + QUEUE_GAP * i
-		live[i].attack_enabled = (i == 0)
+		if e.is_alive() and _lane(e) == from_lane and (rear == null or e.position.x > rear.position.x):
+			rear = e
+	if rear != null:
+		rear.set_meta("lane", to_lane)
+		rear.z_index = Z_LANE_OF[to_lane]
 
 
-## Quái sống gần đội nhất trong tầm đánh (null nếu không có).
+## Quái sống gần đội nhất trong tầm đánh (null nếu không có). Ngộ Không ưu tiên quái làn của mình (làn 0), hết thì mới đánh sang làn Bát Giới.
 func _pick_target() -> Node2D:
-	var target: Node2D = null
+	var best := [null, null]
 	for e in _alive:
 		if not e.is_alive():
 			continue
-		if e.position.x > CONTACT_X + ATTACK_REACH:
+		var l := _lane(e)
+		if e.position.x > LANE_X[l] + ATTACK_REACH:
 			continue
-		if target == null or e.position.x < target.position.x:
-			target = e
-	return target
+		if best[l] == null or e.position.x < best[l].position.x:
+			best[l] = e
+	return best[0] if best[0] != null else best[1]
 
 
 ## Hết hồi đòn: gặp quái trong tầm thì Ngộ Không vụt gậy (anim Attack_Swing), sát thương rơi đúng lúc gậy trúng (signal attack_hit).
@@ -321,6 +387,13 @@ func front_enemy() -> Node2D:
 		if e.is_alive() and (best == null or e.position.x < best.position.x):
 			best = e
 	return best
+
+
+## Đang giao tranh: không nghỉ giữa màn và có quái sống trong tầm đánh. AUTO dùng skill chỉ tung khi true (khỏi phí chiêu lúc chưa có quái).
+func in_combat() -> bool:
+	if not enabled or (state != null and _pause > 0.0):
+		return false
+	return _pick_target() != null
 
 
 ## Choáng mọi quái đang sống (kỹ năng Coaching). Boss chỉ chịu boss_mult của thời gian. Trả danh sách toạ độ main_ui chân các quái bị choáng.
@@ -376,7 +449,7 @@ func hit_enemy(e: Node2D, dmg: float, crit: bool = false, knock_override: float 
 	_number(e.position + Vector2(0.0, -e.display_height * e.scale.y - 18.0), UIFormat.compact(dmg), UIKit.C_GOLD if crit else UIKit.C_TEXT, crit)
 	# đòn đẩy văng con đứng sát phía sau nó
 	for o in _alive:
-		if o != e and o.is_alive() and o.position.x > e.position.x and o.position.x - e.position.x < QUEUE_GAP * 1.3:
+		if o != e and o.is_alive() and _lane(o) == _lane(e) and o.position.x > e.position.x and o.position.x - e.position.x < QUEUE_GAP * 1.3:
 			o.push(knock * 0.45)
 	return killed
 
@@ -423,25 +496,38 @@ func _on_attacked(damage: float, e: Node2D) -> void:
 			absorbed = damage - rest
 			damage = rest
 		if absorbed > 0.0:
-			_number(Vector2(CONTACT_X - 90.0, e.position.y - 190.0), "Khiên -" + UIFormat.compact(absorbed), C_SHIELD, false)
+			_number(Vector2(LANE_X[_lane(e)] - 90.0, e.position.y - 190.0), "Khiên -" + UIFormat.compact(absorbed), C_SHIELD, false)
 		state.party_hp -= damage
 		if damage <= 0.0:
 			# khiên gánh hết: quái vẫn húc nhưng đội không mất máu
-			_spark(Vector2(CONTACT_X - 70.0, e.position.y - 120.0), false)
+			_spark(Vector2(LANE_X[_lane(e)] - 70.0, e.position.y - 120.0), false)
 			return
 	party_hit.emit(damage)
-	var hit_pt := Vector2(CONTACT_X - 70.0, e.position.y - 120.0)
+	var hit_pt := Vector2(LANE_X[_lane(e)] - 70.0, e.position.y - 120.0)
 	_spark(hit_pt, false)
 	_number(hit_pt + Vector2(-20.0, -50.0), "-" + UIFormat.compact(damage), UIKit.C_RED, false)
-	if hero != null:
-		if _hero_tween != null and _hero_tween.is_valid():
-			_hero_tween.kill()
-		hero.position.x = _hero_base_x
-		_hero_tween = create_tween()
-		_hero_tween.tween_property(hero, "position:x", _hero_base_x - 9.0, 0.05).set_ease(Tween.EASE_OUT)
-		_hero_tween.tween_property(hero, "position:x", _hero_base_x, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_shake_hero(_lane(e))
 	if state != null and state.party_hp <= 0.0:
 		_wipe()
+
+
+## Hero bị húc rung nhẹ: làn 0 = Ngộ Không, làn 1 = Bát Giới (không có node thì bỏ qua).
+func _shake_hero(lane: int) -> void:
+	var h: Control = hero if lane == 0 else hero_b
+	if h == null:
+		return
+	var base_x := _hero_base_x if lane == 0 else _hero_b_base_x
+	var tw: Tween = _hero_tween if lane == 0 else _hero_b_tween
+	if tw != null and tw.is_valid():
+		tw.kill()
+	h.position.x = base_x
+	tw = create_tween()
+	tw.tween_property(h, "position:x", base_x - 9.0, 0.05).set_ease(Tween.EASE_OUT)
+	tw.tween_property(h, "position:x", base_x, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if lane == 0:
+		_hero_tween = tw
+	else:
+		_hero_b_tween = tw
 
 
 ## Cả đội hết máu: dọn sân, lùi 1 màn (không phạt tiền/cấp), nghỉ rồi bắt đầu lại.

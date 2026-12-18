@@ -22,6 +22,8 @@ var kills := 0
 var defeats_in_row := 0
 ## "Farm tiếp": giữ nguyên màn hiện tại thay vì tiến lên (bấm sau ≥ farm_button_after lần thua liên tiếp).
 var farm_hold := false
+## Công tắc AUTO: bật = tự tung kỹ năng của hero khi hồi xong. Lưu theo máy người chơi, mặc định bật.
+var auto_skill := true
 ## Số màn xa nhất từng vào (hiển thị/ thống kê, không dùng để tính).
 var best_stage := 1
 var party_hp := 0.0
@@ -40,6 +42,7 @@ func new_game() -> void:
 	kills = 0
 	defeats_in_row = 0
 	farm_hold = false
+	auto_skill = true
 	best_stage = 1
 	gold = 0
 	party_hp = party_max()
@@ -112,6 +115,7 @@ func to_dict() -> Dictionary:
 		"best_stage": best_stage,
 		"defeats_in_row": defeats_in_row,
 		"farm_hold": farm_hold,
+		"auto_skill": auto_skill,
 		"saved_unix": Time.get_unix_time_from_system(),
 	}
 
@@ -136,6 +140,7 @@ func from_dict(d: Dictionary) -> bool:
 	best_stage = maxi(stage, int(d.get("best_stage", stage)))
 	defeats_in_row = maxi(0, int(d.get("defeats_in_row", 0)))
 	farm_hold = bool(d.get("farm_hold", false))
+	auto_skill = bool(d.get("auto_skill", true))
 	gold = maxi(0, int(d.get("gold", 0)))
 	begin_stage()
 	return true

@@ -1,61 +1,84 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://assets/ui/main/main_ui.gd" id="1_owr0e"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/main_bg.tscn" id="2_mffc0"]
-[ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="3_21688"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_batgioi.tscn" id="4_2uclq"]
-[ext_resource type="Script" path="res://assets/ui/main/hero_runner.gd" id="5_kd28v"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_duongtang.tscn" id="6_58akl"]
-[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner.tscn" id="7_apris"]
+[ext_resource type="Script" path="res://assets/ui/main/main_ui.gd" id="1_21688"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/main_bg.tscn" id="2_2uclq"]
+[ext_resource type="Script" path="res://assets/ui/main/main_bg.gd" id="3_kd28v"]
+[ext_resource type="Script" path="res://assets/ui/main/hero_placeholder.gd" id="4_58akl"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_duongtang.tscn" id="5_apris"]
+[ext_resource type="Script" path="res://assets/ui/main/hero_runner.gd" id="6_y5mnc"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_batgioi.tscn" id="7_r1qux"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner_satang.tscn" id="8_e7721"]
+[ext_resource type="PackedScene" path="res://assets/ui/main/hero_runner.tscn" id="9_enu1b"]
 
-[node name="MainUI" type="Control" unique_id=324773771]
+[node name="MainUI" type="Control" unique_id=1896315646]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 941.0
 offset_bottom = 1672.0
-script = ExtResource("1_owr0e")
+script = ExtResource("1_21688")
 
-[node name="MainBG" type="Control" parent="." unique_id=802733526 instance=ExtResource("2_mffc0")]
+[node name="MainBG" type="Control" parent="." unique_id=1281767974 instance=ExtResource("2_2uclq")]
 anchors_preset = 0
 offset_right = 941.0
 offset_bottom = 1672.0
-script = ExtResource("3_21688")
+script = ExtResource("3_kd28v")
 
-[node name="Slots" type="Node2D" parent="." unique_id=1330690876]
+[node name="Slots" type="Node2D" parent="." unique_id=1417966891]
 
-[node name="Slot_1" type="Marker2D" parent="Slots" unique_id=1742545783]
+[node name="Slot_1" type="Marker2D" parent="Slots" unique_id=293724651]
 position = Vector2(540, 1235)
 
-[node name="Slot_2" type="Marker2D" parent="Slots" unique_id=298703141]
-position = Vector2(390, 1235)
+[node name="Slot_2" type="Marker2D" parent="Slots" unique_id=1743254526]
+position = Vector2(465, 1180)
 
-[node name="Slot_3" type="Marker2D" parent="Slots" unique_id=365644827]
-position = Vector2(240, 1235)
+[node name="Slot_3" type="Marker2D" parent="Slots" unique_id=1772095279]
+position = Vector2(360, 1215)
 
-[node name="Slot_4" type="Marker2D" parent="Slots" unique_id=1256705413]
-position = Vector2(90, 1235)
+[node name="Slot_4" type="Marker2D" parent="Slots" unique_id=1298284000]
+position = Vector2(280, 1160)
 
-[node name="Hero_BatGioi" type="SubViewportContainer" parent="." unique_id=255449122 instance=ExtResource("4_2uclq")]
+[node name="Slot_5" type="Marker2D" parent="Slots" unique_id=194150907]
+position = Vector2(150, 1170)
+
+[node name="Hero_BachLong" type="Control" parent="." unique_id=780295316]
+anchors_preset = 0
+offset_left = 130.0
+offset_top = 870.0
+offset_right = 430.0
+offset_bottom = 1210.0
+mouse_filter = 2
+script = ExtResource("4_58akl")
+
+[node name="Hero_DuongTang" type="SubViewportContainer" parent="." unique_id=21389170 instance=ExtResource("5_apris")]
 layout_mode = 0
-offset_left = 90.0
-offset_top = 945.0
-offset_right = 390.0
-offset_bottom = 1285.0
+offset_top = 880.0
+offset_right = 300.0
+offset_bottom = 1220.0
 mouse_filter = 2
 stretch = true
-script = ExtResource("5_kd28v")
+script = ExtResource("6_y5mnc")
 
-[node name="Hero_DuongTang" type="SubViewportContainer" parent="." unique_id=396088466 instance=ExtResource("6_58akl")]
+[node name="Hero_BatGioi" type="SubViewportContainer" parent="." unique_id=379218632 instance=ExtResource("7_r1qux")]
 layout_mode = 0
-offset_left = 240.0
-offset_top = 945.0
-offset_right = 540.0
-offset_bottom = 1285.0
+offset_left = 315.0
+offset_top = 890.0
+offset_right = 615.0
+offset_bottom = 1230.0
 mouse_filter = 2
 stretch = true
-script = ExtResource("5_kd28v")
+script = ExtResource("6_y5mnc")
 
-[node name="Hero" type="SubViewportContainer" parent="." unique_id=1520986331 instance=ExtResource("7_apris")]
+[node name="Hero_SaTang" type="SubViewportContainer" parent="." unique_id=424724869 instance=ExtResource("8_e7721")]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 925.0
+offset_right = 510.0
+offset_bottom = 1265.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("6_y5mnc")
+
+[node name="Hero" type="SubViewportContainer" parent="." unique_id=1558850332 instance=ExtResource("9_enu1b")]
 layout_mode = 0
 offset_left = 390.0
 offset_top = 945.0
@@ -63,4 +86,4 @@ offset_right = 690.0
 offset_bottom = 1285.0
 mouse_filter = 2
 stretch = true
-script = ExtResource("5_kd28v")
+script = ExtResource("6_y5mnc")

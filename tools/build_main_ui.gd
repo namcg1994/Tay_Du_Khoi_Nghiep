@@ -3,8 +3,9 @@
 ## Đầu ra: hero_runner.tscn (SubViewport trong suốt + camera trực giao + Ngộ Không)
 ##         hero_runner_duongtang.tscn (cùng cách dựng, nhân vật Đường Tăng)
 ##         hero_runner_batgioi.tscn (cùng cách dựng, nhân vật Bát Giới)
-##         main_ui.tscn (MainBG + các Hero) — scene chính của project.
-## Thứ tự build: build_ngokhong_run_anim.gd -> build_ngokhong_scene.gd -> build_duongtang_run_anim.gd -> build_duongtang_scene.gd -> build_batgioi_run_anim.gd -> build_batgioi_scene.gd -> build_main_ui.gd
+##         hero_runner_satang.tscn (cùng cách dựng, nhân vật Sa Tăng 3D — thay bản 2D cũ 2026-12-18)
+##         main_ui.tscn (MainBG + 5 Hero đội hình 2-2-1; Bạch Long Mã = hình giữ chỗ) — scene chính của project.
+## Thứ tự build: build_ngokhong_run_anim.gd -> build_ngokhong_scene.gd -> build_duongtang_run_anim.gd -> build_duongtang_scene.gd -> build_batgioi_run_anim.gd -> build_batgioi_scene.gd -> build_satang_run_anim.gd -> build_satang_scene.gd -> build_main_ui.gd
 extends SceneTree
 
 const BG := "res://assets/ui/main/main_bg.tscn"
@@ -15,24 +16,43 @@ const HERO_SIZE := Vector2i(300, 340)      # khung render 1 nhân vật (đủ c
 const PX_PER_UNIT := 240.0                 # 1 đơn vị 3D = 240 px canvas (nhân vật cao ~1.0 => ~235 px): vừa 4 vị trí
 const FEET_Y := 1235.0                     # y (px) của chân trên canvas; mặt đường 1040..1310
 const FEET_IN_FRAME := 290.0               # chân nằm cách mép trên khung HERO_SIZE bao nhiêu px
-# 4 vị trí đội hình thỉnh kinh (tâm x trên canvas, chân tại FEET_Y), từ TRƯỚC (phải) ra SAU (trái). Nhân vật rộng ~155 px.
-# Cả đội đứng NỬA TRÁI màn hình; nửa phải để trống cho quái chạy tới. Cách nhau 150 px (chồng nhẹ ~5 px, kiểu chibi).
-# Slot_1 = Ngộ Không, Slot_2 = Đường Tăng, Slot_3 = Bát Giới. Các asset sau thêm vào Slot_4 (cùng cách dựng hero với PX_PER_UNIT này).
-const SLOT_X := [540.0, 390.0, 240.0, 90.0]
+# ĐỘI HÌNH 3 HÀNG 2-2-1 (2026-12-18), vị trí CHÂN từng hero trên canvas (x, y). Quái đến từ bên PHẢI nên "hàng đầu" = phải nhất.
+# Hàng 1 (đầu):  Ngộ Không + Bát Giới      Hàng 2: Sa Tăng + Bạch Long Mã      Hàng 3 (cuối): Đường Tăng (đi sau cùng, được bảo vệ).
+# Giả chiều sâu chỉ bằng toạ độ (KHÔNG co giãn hero: skill VFX đặt lại scale/pivot của caster nên scale sẽ bị nhảy):
+#   - mỗi hàng 2 làn: làn gần camera (y lớn, đứng trước 1 chút về x) và làn xa (y nhỏ, lùi 55 px); các hàng sau đứng cao hơn trên mặt đường.
+#   - Ngộ Không giữ NGUYÊN (540, 1235) = GROUND_Y/CONTACT_X của BattleField (quái dồn hàng trước mặt anh) nên chiến đấu không đổi.
+# y lớn nhất 1235 + khung hero (chân cách mép dưới 50 px) vẫn nằm trong khung chiến đấu (đường 1040..1310, khung cắt ~1300).
+# Slot_N = hero có "slot" N-1: Slot_1 Ngộ Không, Slot_2 Bát Giới, Slot_3 Sa Tăng, Slot_4 Bạch Long Mã, Slot_5 Đường Tăng.
+const SLOT_POS := [
+	Vector2(540.0, 1235.0),   # Slot_1 Ngộ Không  (hàng 1, làn gần)
+	Vector2(465.0, 1180.0),   # Slot_2 Bát Giới   (hàng 1, làn xa)
+	Vector2(360.0, 1215.0),   # Slot_3 Sa Tăng    (hàng 2, làn gần)
+	Vector2(280.0, 1160.0),   # Slot_4 Bạch Long Mã (hàng 2, làn xa)
+	Vector2(150.0, 1170.0),   # Slot_5 Đường Tăng (hàng 3, cuối)
+]
 const FACING_DEG := 70.0                   # 90 = nhìn thẳng sang phải; <90 = hơi quay về phía camera
 
-# Mỗi nhân vật: tên node trong main_ui, scene nhân vật, scene hero xuất ra, slot (0 = Slot_1).
-# Thứ tự trong mảng = thứ tự vẽ (sau vẽ đè lên trước): người ở slot trước (Ngộ Không, gậy vác dài ra sau) vẽ SAU để đè lên người đứng sau.
+# Mỗi nhân vật: tên node trong main_ui, slot (0 = Slot_1), và nguồn hình:
+#   "char" + "out": hero 3D (dựng SubViewport từ scene nhân vật) | "scene": dùng thẳng scene hero có sẵn (hiện không hero nào dùng)
+#   | "placeholder": hình giữ chỗ vẽ bằng code (hero_placeholder.gd) cho hero CHƯA có art.
+# Thứ tự trong mảng = thứ tự vẽ (sau vẽ đè lên trước) = theo y tăng dần (xa camera trước, gần camera sau).
+# Ngộ Không vẽ cuối để gậy vác dài ra sau đè lên người đứng sau.
 const HEROES := [
+	{"node": "Hero_BachLong", "slot": 3, "placeholder": "Bạch Long Mã"},
 	{
-		"node": "Hero_BatGioi", "slot": 2,
+		"node": "Hero_DuongTang", "slot": 4,
+		"char": "res://assets/characters/duong_tang/CHAR_DuongTang_v01.tscn",
+		"out": "res://assets/ui/main/hero_runner_duongtang.tscn",
+	},
+	{
+		"node": "Hero_BatGioi", "slot": 1,
 		"char": "res://assets/characters/bat_gioi/CHAR_BatGioi_v01.tscn",
 		"out": "res://assets/ui/main/hero_runner_batgioi.tscn",
 	},
 	{
-		"node": "Hero_DuongTang", "slot": 1,
-		"char": "res://assets/characters/duong_tang/CHAR_DuongTang_v01.tscn",
-		"out": "res://assets/ui/main/hero_runner_duongtang.tscn",
+		"node": "Hero_SaTang", "slot": 2,
+		"char": "res://assets/characters/sa_tang/CHAR_SaTang_v01.tscn",
+		"out": "res://assets/ui/main/hero_runner_satang.tscn",
 	},
 	{
 		"node": "Hero", "slot": 0,
@@ -103,7 +123,8 @@ func _build_hero(char_path: String, out_path: String) -> void:
 
 func _initialize() -> void:
 	for h in HEROES:
-		_build_hero(h["char"], h["out"])
+		if h.has("char"):
+			_build_hero(h["char"], h["out"])
 
 	# ---- main_ui.tscn ----
 	var ui := Control.new()
@@ -120,17 +141,27 @@ func _initialize() -> void:
 	slots.name = "Slots"
 	ui.add_child(slots)
 	slots.owner = ui
-	for i in SLOT_X.size():
+	for i in SLOT_POS.size():
 		var m := Marker2D.new()
 		m.name = "Slot_%d" % (i + 1)
-		m.position = Vector2(SLOT_X[i], FEET_Y)
+		m.position = SLOT_POS[i]
 		slots.add_child(m)
 		m.owner = ui
 
 	for hd in HEROES:
-		var h: Control = (load(hd["out"]) as PackedScene).instantiate()
+		var h: Control
+		if hd.has("placeholder"):
+			h = Control.new()
+			h.set_script(load("res://assets/ui/main/hero_placeholder.gd"))
+			h.set("title", hd["placeholder"])
+			h.size = Vector2(HERO_SIZE)
+			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		elif hd.has("scene"):
+			h = (load(hd["scene"]) as PackedScene).instantiate()
+		else:
+			h = (load(hd["out"]) as PackedScene).instantiate()
 		h.name = hd["node"]
-		h.position = Vector2(SLOT_X[hd["slot"]] - HERO_SIZE.x * 0.5, FEET_Y - FEET_IN_FRAME)
+		h.position = SLOT_POS[hd["slot"]] - Vector2(HERO_SIZE.x * 0.5, FEET_IN_FRAME)
 		ui.add_child(h)
 		h.owner = ui
 

@@ -128,3 +128,53 @@ func test_side_menu(r) -> void:
 	r.check("TC-UI-LAYOUT-09", got == ids, "side_pressed phát đúng 6 id: %s" % str(got))
 	await r.frames(1)
 	s.queue_free()
+
+
+## Đội hình 3 hàng 2-2-1: hàng 1 Ngộ Không + Bát Giới, hàng 2 Sa Tăng + Bạch Long Mã, hàng 3 Đường Tăng (sau cùng).
+func test_formation_2_2_1(r) -> void:
+	var s := await _load(r)
+	var ui: Control = s.main_ui
+	var names := ["Hero", "Hero_BatGioi", "Hero_SaTang", "Hero_BachLong", "Hero_DuongTang"]
+	var feet := {}
+	for n in names:
+		var h: Control = ui.get_node_or_null(n)
+		r.check("TC-UI-LAYOUT-10", h != null and h.has_method("set_running"), "có hero %s điều khiển được (set_running)" % n)
+		if h != null:
+			feet[n] = h.position + Vector2(150, 290)
+	if feet.size() == 5:
+		# slot marker khớp chân hero
+		for i in 5:
+			var m: Node2D = ui.get_node_or_null("Slots/Slot_%d" % (i + 1))
+			r.check("TC-UI-LAYOUT-10", m != null and m.position.distance_to(feet[names[i]]) < 0.5, "Slot_%d khớp chân %s" % [i + 1, names[i]])
+		# hàng: x giảm dần từ hàng 1 -> hàng 3 (hàng đầu gần quái bên phải nhất)
+		var row1_min := minf(feet["Hero"].x, feet["Hero_BatGioi"].x)
+		var row2_max := maxf(feet["Hero_SaTang"].x, feet["Hero_BachLong"].x)
+		var row2_min := minf(feet["Hero_SaTang"].x, feet["Hero_BachLong"].x)
+		r.check("TC-UI-LAYOUT-11", row1_min > row2_max, "hàng 1 (x>=%.0f) đứng trước hàng 2 (x<=%.0f)" % [row1_min, row2_max])
+		r.check("TC-UI-LAYOUT-11", row2_min > feet["Hero_DuongTang"].x, "Đường Tăng (x=%.0f) đứng sau cùng, sau hàng 2 (x>=%.0f)" % [feet["Hero_DuongTang"].x, row2_min])
+		r.check("TC-UI-LAYOUT-11", feet["Hero"].x == 540.0 and feet["Hero"].y == 1235.0, "Ngộ Không giữ (540,1235) khớp GROUND_Y/CONTACT_X của BattleField")
+		# vẽ đè đúng chiều sâu: y chân lớn hơn (gần camera) thì node đứng sau trong cây (vẽ sau)
+		var order := {}
+		for n in names:
+			order[n] = ui.get_node(n).get_index()
+		var ok := true
+		for a in names:
+			for b in names:
+				if feet[a].y > feet[b].y and order[a] < order[b]:
+					ok = false
+		r.check("TC-UI-LAYOUT-11", ok, "thứ tự vẽ theo chiều sâu (y chân lớn vẽ sau)")
+		# mọi chân nằm trong khung chiến đấu
+		var in_frame := true
+		for n in names:
+			var gy: float = s.battle.global_position.y + ui.position.y + feet[n].y
+			if gy < 0.0 or gy > s.battle.size.y:
+				in_frame = false
+		r.check("TC-UI-LAYOUT-12", in_frame, "5 hero đều đứng trong khung chiến đấu (cao %.0f)" % s.battle.size.y)
+		# hero giữ chỗ cùng giao diện: set_running / can_attack
+		var bl: Control = ui.get_node("Hero_BachLong")
+		r.check("TC-UI-LAYOUT-12", not bl.can_attack() and not bl.is_attacking(), "Bạch Long Mã (hình giữ chỗ) chưa có đòn đánh")
+		ui.set_running(false)
+		await r.frames(2)
+		ui.set_running(true)
+	await r.frames(1)
+	s.queue_free()

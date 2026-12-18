@@ -42,6 +42,8 @@ const SIDE_MENU_GAP := 22.0       # khoảng cách từ đáy HUD tới nút ph�
 const SIDE_NAMES := {"livestream": "Livestream Offline", "arena": "Đại Hội Bóc Phốt", "summon": "Chiêu Mộ", "quest": "Nhiệm vụ KPI", "settings": "Cài Đặt", "mail": "Hộp Thư"}
 ## main_ui.tscn: mặt đường y 1040..1310, chân nhân vật y 1235. Cắt phần trời phía trên cho vừa khung chiến đấu.
 const BATTLE_CROP_TOP := 180.0
+## 5 hero đội hình 2-2-1 trong main_ui (Hero = Ngộ Không, dẫn đầu hàng 1) — dùng làm "đồng đội" cho VFX skill đội (khiên, buff).
+const TEAM_NODES := ["Hero", "Hero_BatGioi", "Hero_SaTang", "Hero_BachLong", "Hero_DuongTang"]
 
 const SAMPLE := {
 	"hud": {
@@ -162,7 +164,7 @@ func _build(inset_top: float, inset_bottom: float) -> void:
 	field = BattleField.new()
 	field.name = "BattleField"
 	main_ui.add_child(field)
-	field.setup(main_ui.get_node("Hero"))
+	field.setup(main_ui.get_node("Hero"), main_ui.get_node("Hero_BatGioi"))
 	field.coaching = coaching
 	field.nghi_trua = nghi_trua
 	if not nghi_trua.buff_applied.is_connected(_on_nghi_trua_buff):
@@ -195,6 +197,7 @@ func _build(inset_top: float, inset_bottom: float) -> void:
 	upgrade_panel.skill_pressed.connect(func(i):
 		_on_skill_pressed(i)
 		skill_pressed.emit(i))
+	upgrade_panel.auto_toggled.connect(_on_auto_toggled)
 	add_child(upgrade_panel)
 
 	# --- tài nguyên rơi: vẽ trên HUD + panel để bay được vào chip/bánh bao ---
@@ -222,6 +225,7 @@ func _init_state() -> void:
 		state.load_save()
 	# bind SAU khi nạp: from_dict() thay ví mới nên signal phải nối vào ví hiện tại
 	field.bind_state(state)
+	upgrade_panel.set_auto(state.auto_skill)
 	state.wallet.changed.connect(func(_m: float) -> void: _queue_refresh())
 	state.stage_changed.connect(func(_s: int) -> void: _queue_refresh())
 	state.party_wiped.connect(_on_party_wiped)
@@ -420,6 +424,32 @@ func _process(delta: float) -> void:
 		upgrade_panel.set_skill_cooldown(0, _skill_cd[0], phan_than_cooldown())
 	_tick_coaching(delta)
 	_tick_nghi_trua(delta)
+	_auto_cast_skills()
+
+
+## Công tắc AUTO (nút AUTO ở hàng kỹ năng): lưu vào GameState, nhắc vui. Tắt = hero ngừng tự tung kỹ năng (chiêu đang tung dở vẫn chạy hết).
+func _on_auto_toggled(on: bool) -> void:
+	if state != null:
+		state.auto_skill = on
+		_dirty = true
+	upgrade_panel.toast("AUTO BẬT: sếp cứ ngồi chơi!" if on else "AUTO TẮT: tự bấm kỹ năng nhé sếp!", C_OK if on else UIKit.C_CREAM)
+
+
+func is_auto_skill() -> bool:
+	return upgrade_panel != null and upgrade_panel.is_auto_on()
+
+
+## AUTO bật: kỹ năng hero nào hồi xong thì tự tung, nhưng chỉ khi đang giao tranh (có quái trong tầm, không nghỉ giữa màn)
+## để khỏi phí chiêu. Chỉ 3 ô kỹ năng hero (0 Phân Thân, 1 Coaching, 2 Nghỉ Trưa); ô 3-4 là chỗ giữ chỗ.
+func _auto_cast_skills() -> void:
+	if not is_auto_skill() or field == null or not field.in_combat():
+		return
+	if _skill_cd[0] <= 0.0:
+		_on_skill_pressed(0)
+	if coaching.is_ready():
+		cast_coaching()
+	if nghi_trua.is_ready():
+		cast_nghi_trua()
 
 
 ## Nghỉ Trưa Nạp Năng Lượng (Bát Giới): buff +15% tấn công, +10% phòng thủ cả đội. Logic ở core/skills/nghi_trua_skill.gd, hình (4 key pose) ở nghi_trua_vfx.gd.
@@ -440,12 +470,13 @@ func cast_nghi_trua() -> bool:
 	if _nghi_trua_fx == null:
 		_nghi_trua_fx = NGHI_TRUA_VFX.instantiate()
 		main_ui.add_child(_nghi_trua_fx)          # thêm sau Hero => vẽ đè lên Hero
+		_nghi_trua_fx.z_index = BattleField.Z_SKILL_FX
 	nghi_trua.cast()
 	_skill_cd[2] = nghi_trua.cooldown_left
 	if upgrade_panel != null:
 		upgrade_panel.set_skill_cooldown(2, nghi_trua.cooldown_left, nghi_trua.cfg("cooldown"))
 	var allies: Array = []
-	for n in ["Hero", "Hero_DuongTang", "Hero_BatGioi"]:
+	for n in TEAM_NODES:
 		var h := main_ui.get_node_or_null(n)
 		if h != null:
 			allies.append(h)
@@ -478,12 +509,13 @@ func cast_coaching() -> bool:
 	if _coaching_fx == null:
 		_coaching_fx = COACHING_VFX.instantiate()
 		main_ui.add_child(_coaching_fx)           # thêm sau Hero => vẽ đè lên Hero
+		_coaching_fx.z_index = BattleField.Z_SKILL_FX
 	coaching.cast()
 	_skill_cd[1] = coaching.cooldown_left
 	if upgrade_panel != null:
 		upgrade_panel.set_skill_cooldown(1, coaching.cooldown_left, coaching.cfg("cooldown"))
 	var allies: Array = []
-	for n in ["Hero", "Hero_DuongTang", "Hero_BatGioi"]:
+	for n in TEAM_NODES:
 		var h := main_ui.get_node_or_null(n)
 		if h != null:
 			allies.append(h)
@@ -506,6 +538,7 @@ func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 	if _phan_than_fx == null:
 		_phan_than_fx = PHAN_THAN_VFX.instantiate()
 		main_ui.add_child(_phan_than_fx)     # thêm sau Hero => vẽ đè lên Hero
+		_phan_than_fx.z_index = BattleField.Z_SKILL_FX
 		_phan_than_fx.clone_hit.connect(func(_i: int, pos: Vector2) -> void: field.clone_strike(pos))
 	if target == Vector2.INF:
 		var e: Node2D = field.front_enemy()

@@ -13,6 +13,7 @@ signal multiplier_changed(mult: String)
 const UIKit := preload("res://assets/ui/main/ui_kit.gd")
 const UIFormat := preload("res://assets/ui/main/ui_format.gd")
 const BounceButton := preload("res://assets/ui/main/bounce_button.gd")
+const AutoFireRing := preload("res://assets/ui/main/auto_fire_ring.gd")
 
 const WIDTH := 941.0
 const CARD_W := 164.0
@@ -35,6 +36,7 @@ var _mult_i := 0
 var _auto_on := true
 var _fast_on := false
 var _auto_pill: Panel
+var _auto_fire: Control    # vòng lửa quay quanh viền nút AUTO (chỉ hiện khi AUTO bật)
 var _speed_pill: Panel
 var _cards := {}          # hero_id -> {level: Label, cost: Label}
 var _skills: Array = []   # trạng thái từng nút kỹ năng (vòng, lớp phủ hồi chiêu, số giây)
@@ -57,6 +59,8 @@ func build(heroes: Array, skills: Array) -> void:
 		c.queue_free()
 	_cards.clear()
 	_skills.clear()
+	_auto_pill = null
+	_auto_fire = null
 	_toast = null
 	size = Vector2(WIDTH, 372)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,7 +101,7 @@ func build(heroes: Array, skills: Array) -> void:
 		_add_card(heroes[i], Vector2(x0 + i * (CARD_W + CARD_GAP), CARDS_Y))
 
 	# --- hàng kỹ năng ---
-	_auto_pill = _add_pill("AUTO", Vector2(MARGIN_L(), SKILL_Y + 10), true)
+	_auto_pill = _add_pill("AUTO", Vector2(MARGIN_L(), SKILL_Y + 10), _auto_on)
 	_speed_pill = _add_pill("x2", Vector2(WIDTH - MARGIN_L() - 120, SKILL_Y + 10), false)
 	var gap := 18.0
 	var sw := skills.size() * SKILL_D + (skills.size() - 1) * gap
@@ -253,10 +257,11 @@ func _add_pill(text: String, pos: Vector2, on: bool) -> Panel:
 	l.size = Vector2(120, 48)
 	b.add_child(l)
 	if text == "AUTO":
-		b.pressed.connect(func():
-			_auto_on = not _auto_on
-			p.add_theme_stylebox_override("panel", _pill_style(_auto_on))
-			auto_toggled.emit(_auto_on))
+		_auto_fire = AutoFireRing.new()          # thêm sau chữ => lửa đè lên chữ/viền; là con của nút nên nhún theo nút
+		_auto_fire.size = b.size
+		_auto_fire.visible = on
+		b.add_child(_auto_fire)
+		b.pressed.connect(func(): set_auto(not _auto_on, true))
 	else:
 		b.pressed.connect(func():
 			_fast_on = not _fast_on
@@ -264,6 +269,21 @@ func _add_pill(text: String, pos: Vector2, on: bool) -> Panel:
 			speed_toggled.emit(_fast_on))
 	add_child(b)
 	return p
+
+
+## AUTO bật = tự tung kỹ năng khi hồi xong. Bật: nút xanh lá; tắt: nút tím. emit_signal=false khi nạp từ save (không báo ngược).
+func set_auto(on: bool, emit_signal: bool = false) -> void:
+	_auto_on = on
+	if _auto_pill != null:
+		_auto_pill.add_theme_stylebox_override("panel", _pill_style(on))
+	if _auto_fire != null:
+		_auto_fire.visible = on
+	if emit_signal:
+		auto_toggled.emit(on)
+
+
+func is_auto_on() -> bool:
+	return _auto_on
 
 
 func _pill_style(on: bool) -> StyleBox:
