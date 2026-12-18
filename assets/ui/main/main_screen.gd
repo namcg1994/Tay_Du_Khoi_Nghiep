@@ -19,7 +19,7 @@ const NavBar := preload("res://assets/ui/main/nav_bar.gd")
 ## ("Updating scripts documentation"), preload scene ở đây kéo theo cả 4 model 3D + texture + shader => mở dự án lần đầu
 ## trên Windows (D3D12) bị treo rất lâu ở bước đó. _scene() giữ scene đã tải trong cache tĩnh (như preload cũ: tải 1 lần, dùng mãi).
 const MAIN_UI_PATH := "res://assets/ui/main/main_ui.tscn"
-const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/phan_than/phan_than_vfx.tscn"
+const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/deadline_sprint/deadline_sprint_vfx.tscn"   # bản sprite 2D; bản cũ (cần Hero 3D): phan_than/phan_than_vfx.tscn
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
