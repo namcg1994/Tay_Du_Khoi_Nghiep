@@ -20,6 +20,7 @@ const NavBar := preload("res://assets/ui/main/nav_bar.gd")
 ## trên Windows (D3D12) bị treo rất lâu ở bước đó. _scene() giữ scene đã tải trong cache tĩnh (như preload cũ: tải 1 lần, dùng mãi).
 const MAIN_UI_PATH := "res://assets/ui/main/main_ui.tscn"
 const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/deadline_sprint/deadline_sprint_vfx.tscn"   # bản sprite 2D; bản cũ (cần Hero 3D): phan_than/phan_than_vfx.tscn
+const CloneTargetWave := preload("res://assets/fx/ngo_khong/clone_after_hit/clone_target_wave.gd")
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -102,6 +103,7 @@ var main_ui: Control
 var field: Node2D     # BattleField (quái + va chạm + đẩy lùi)
 var loot: Node2D      # LootLayer (tài nguyên rơi)
 var _phan_than_fx: Node2D
+var _clone_wave: Node2D            # phân thân Target sau va chạm (clone_target_wave.gd)
 var _coaching_fx: Node2D
 var _nghi_trua_fx: Node2D
 var coaching = CoachingSkill.new()   # logic skill Buổi Coaching Thức Tỉnh (ô kỹ năng 1)
@@ -547,17 +549,29 @@ func _on_coaching_effect(_shield: float, stun_s: float) -> void:
 
 
 ## Tung VFX "Phân Thân Chạy Deadline" của Ngộ Không.
-## Mỗi nhát chém của phân thân gây sát thương lên quái gần điểm chém nhất (BattleField.clone_strike).
+## Nhát trúng đầu gây sát thương quái gần nhất, rồi mỗi quái còn sống bị 1 phân thân đánh 1 lần (clone_target_wave.gd).
 ## target = điểm đích theo toạ độ main_ui (mặc định: lao tới quái gần đội nhất, chưa có quái thì bên phải Hero).
 func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 	if _phan_than_fx == null:
 		_phan_than_fx = _scene(PHAN_THAN_VFX_PATH).instantiate()
 		main_ui.add_child(_phan_than_fx)     # thêm sau Hero => vẽ đè lên Hero
 		_phan_than_fx.z_index = BattleField.Z_SKILL_FX
-		_phan_than_fx.clone_hit.connect(func(_i: int, pos: Vector2) -> void: field.clone_strike(pos))
+		_phan_than_fx.clone_hit.connect(_on_phan_than_hit)
+		# "Phân thân sau va chạm": sau nhát trúng đầu 0.24 s, mỗi quái còn sống có 1 phân thân đánh tại chỗ (mỗi quái 1 lần sát thương)
+		_clone_wave = CloneTargetWave.new()
+		main_ui.add_child(_clone_wave)
+		_clone_wave.z_index = BattleField.Z_SKILL_FX
 	if target == Vector2.INF:
 		var e: Node2D = field.front_enemy()
 		if e != null:
 			# đích = vị trí NGỰC phân thân khi tới nơi (chân quái - 124px); trừ ~40px để nhát chém rơi đúng vào quái
 			target = Vector2(e.position.x - 40.0, e.position.y - 124.0)
+	_clone_wave.begin(field)
 	_phan_than_fx.play(main_ui.get_node("Hero"), target)
+
+
+## Nhát chém của Deadline Sprint: nhát đầu (index 0) là "va chạm đầu" -> đánh quái gần nhất + gọi đợt phân thân Target;
+## các nhát sau chỉ là hình (sát thương đã do phân thân Target chia đều, mỗi quái 1 lần).
+func _on_phan_than_hit(index: int, pos: Vector2) -> void:
+	if index == 0:
+		_clone_wave.first_impact(pos)
