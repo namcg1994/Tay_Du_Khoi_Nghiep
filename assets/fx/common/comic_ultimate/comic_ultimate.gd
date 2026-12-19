@@ -5,7 +5,8 @@ extends CanvasLayer
 ##   0.00  màn tối dần trong START_DELAY
 ##   START_DELAY (0.24)  cutin chạy (SpriteFrames anim "cutin"; thời lượng từng khung đọc từ .tres)
 ##   hết cutin -> phát cutin_finished, màn tối tan; skill trong trận bắt đầu (do main_screen nối tiếp).
-## Phát sfx_cue(id) theo bảng SFX_CUES (chưa có hệ âm thanh: nối AudioStreamPlayer vào signal này sau).
+## Phát sfx_cue(id) theo bảng SFX_CUES + mốc riêng; mốc nào có âm thanh trong tham số sounds thì tự phát luôn
+## (AudioStreamPlayer, bus SFX_BUS; chồng tiếng nhau được nhờ pool).
 ##
 ## Dùng: var u = ComicUltimate.new(); add_child(u); u.cutin_finished.connect(...); u.play(frames, extra_cues)
 
@@ -18,6 +19,10 @@ const DIM_ALPHA := 0.55
 const LAYER := 60
 ## Mốc SFX chung của cutin (giây từ play()); nhân vật thêm mốc riêng qua tham số extra_cues của play().
 const SFX_CUES := {"ult_start": 0.0, "cutin_in": 0.24}
+const SFX_BUS := &"Master"
+const SFX_VOLUME_DB := -3.0
+
+var _players: Array[AudioStreamPlayer] = []
 
 var _dim: ColorRect
 var _sprite: AnimatedSprite2D
@@ -42,7 +47,8 @@ func is_playing() -> bool:
 
 
 ## frames: SpriteFrames có anim "cutin". extra_cues: {id: giây từ play()} cho SFX riêng của nhân vật.
-func play(frames: SpriteFrames, extra_cues: Dictionary = {}) -> void:
+## sounds: {id: AudioStream} — âm thanh phát đúng lúc mốc id.
+func play(frames: SpriteFrames, extra_cues: Dictionary = {}, sounds: Dictionary = {}) -> void:
 	_run += 1
 	var run := _run
 	_playing = true
@@ -54,12 +60,13 @@ func play(frames: SpriteFrames, extra_cues: Dictionary = {}) -> void:
 	cues.merge(extra_cues, true)
 	for id in cues:
 		var t: float = cues[id]
+		var snd: AudioStream = sounds.get(id, null)
 		if t <= 0.0:
-			sfx_cue.emit(id)
+			_cue(id, snd)
 		else:
 			get_tree().create_timer(t).timeout.connect(func() -> void:
 				if run == _run:
-					sfx_cue.emit(id))
+					_cue(id, snd))
 	var tw := create_tween()
 	tw.tween_property(_dim, "color:a", DIM_ALPHA, START_DELAY)
 	tw.tween_callback(func() -> void:
@@ -73,6 +80,25 @@ func play(frames: SpriteFrames, extra_cues: Dictionary = {}) -> void:
 	get_tree().create_timer(START_DELAY + cutin_length(frames)).timeout.connect(func() -> void:
 		if run == _run:
 			_on_cutin_done())
+
+
+func _cue(id: String, snd: AudioStream) -> void:
+	sfx_cue.emit(id)
+	if snd == null:
+		return
+	var p: AudioStreamPlayer = null
+	for q in _players:
+		if not q.playing:
+			p = q
+			break
+	if p == null:
+		p = AudioStreamPlayer.new()
+		p.bus = SFX_BUS
+		p.volume_db = SFX_VOLUME_DB
+		add_child(p)
+		_players.append(p)
+	p.stream = snd
+	p.play()
 
 
 ## Tổng thời gian cutin (giây, không tính START_DELAY).

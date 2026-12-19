@@ -26,7 +26,13 @@ const ComicUltimate := preload("res://assets/fx/common/comic_ultimate/comic_ulti
 ## false = bỏ cutin, ra đòn ngay như trước.
 const USE_COMIC_ULTIMATE := true
 const NGO_CUTIN := preload("res://assets/fx/ngo_khong/comic_ultimate/FX_NgoKhong_ComicUltimate_Cutin_v01.tres")
-const NGO_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "dash": 1.44, "hit_first": 1.84, "clone_split": 2.08, "hit_all": 2.72}
+const NGO_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "dash": 1.44, "hit_first": 1.84, "clone_split": 2.08,
+		"swing": 2.48, "hit_all": 2.72, "vanish": 2.96}
+const NGO_SFX_DIR := "res://assets/sfx/ngo_khong/ultimate/SFX_NgoKhong_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/ngo_khong/comic_ultimate/Timing.txt).
+const NGO_ULT_SFX := {"ult_start": "01_BaoThuc", "cutin_in": "02_XeGio", "cutin_hold": "03_Deadline", "cutin_out": "02_XeGio",
+		"dash": "04_LaoToi", "hit_first": "05_Cham", "clone_split": "06_PhanThan", "swing": "07_VungGay",
+		"hit_all": "08_CanQuet", "vanish": "09_TanBien"}
 const NGO_ULT_DASH_FRAME := 6        # Deadline Sprint chạy từ khung lao lên (cutin đã thay phần nạp chiêu)
 const NGO_ULT_HIT_AFTER := 0.40      # 1.44 s -> 1.84 s: va chạm đầu
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
@@ -582,6 +588,18 @@ func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 	_phan_than_fx.play(main_ui.get_node("Hero"), target)
 
 
+var _ngo_sfx_cache := {}
+
+
+func _ngo_ult_sounds() -> Dictionary:
+	if _ngo_sfx_cache.is_empty():
+		for id in NGO_ULT_SFX:
+			var st := load(NGO_SFX_DIR % NGO_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_ngo_sfx_cache[id] = st
+	return _ngo_sfx_cache
+
+
 ## Comic Ultimate: cutin trước, hết cutin (1.44 s) Ngộ Không lao lên, va chạm đầu đúng 1.84 s,
 ## phân thân Target ra 2.08 s, đánh toàn bộ mục tiêu 2.72 s. Mục tiêu chọn lúc hết cutin (quái có thể đã di chuyển).
 func _play_ngo_ultimate() -> void:
@@ -590,7 +608,7 @@ func _play_ngo_ultimate() -> void:
 		add_child(_ultimate)
 	if _ultimate.is_playing() or _phan_than_fx.is_playing():
 		return
-	_ultimate.play(NGO_CUTIN, NGO_ULT_CUES)
+	_ultimate.play(NGO_CUTIN, NGO_ULT_CUES, _ngo_ult_sounds())
 	await _ultimate.cutin_finished
 	if not is_instance_valid(_phan_than_fx) or not is_instance_valid(main_ui):
 		return
