@@ -8,6 +8,7 @@ extends Node2D
 ##   - Mỗi địch chỉ nhận sát thương MỘT lần trong lượt skill (kể cả địch đã ăn va chạm đầu).
 ## Sát thương dùng BattleField.clone_strike(vị trí địch) nên cùng công thức với nhát chém phân thân cũ.
 ##
+## Khung Target: 14 khung gốc (00-13), khung 08 trúng.
 ## Dùng (main_screen.gd):
 ##   wave.begin(field)                 # đầu mỗi lượt skill
 ##   wave.first_impact(pos)            # lúc va chạm đầu (clone_hit đầu của Deadline Sprint)
@@ -21,7 +22,7 @@ const ANIM := &"target"
 const HIT_POINT := Vector2(214, 160)   # điểm trúng trong khung 320x320
 const HIT_FRAME := 8
 const START_DELAY := 0.24              # giây sau va chạm đầu
-const SCALE := 1.1                      # phân thân trên màn cao ~ 0.8 lần Ngộ Không
+const SCALE := 1.7                      # phân thân trên màn cao ~190 px (~0.7 lần Ngộ Không)
 ## Điểm trúng đặt ở thân quái: chân quái + lệch này (giống tia lửa của BattleField.hit_enemy).
 const ENEMY_HIT_OFFSET := Vector2(-34, -112)
 const MAX_TARGETS := 12

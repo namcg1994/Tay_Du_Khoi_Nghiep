@@ -28,51 +28,35 @@ region = Rect2(1600, 0, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_6"]
 atlas = ExtResource("1_sheet")
-region = Rect2(0, 320, 320, 320)
+region = Rect2(1920, 0, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_7"]
 atlas = ExtResource("1_sheet")
-region = Rect2(320, 320, 320, 320)
+region = Rect2(0, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_8"]
 atlas = ExtResource("1_sheet")
-region = Rect2(640, 320, 320, 320)
+region = Rect2(320, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_9"]
 atlas = ExtResource("1_sheet")
-region = Rect2(960, 320, 320, 320)
+region = Rect2(640, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_10"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1280, 320, 320, 320)
+region = Rect2(960, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_11"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1600, 320, 320, 320)
+region = Rect2(1280, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_12"]
 atlas = ExtResource("1_sheet")
-region = Rect2(0, 640, 320, 320)
+region = Rect2(1600, 320, 320, 320)
 
 [sub_resource type="AtlasTexture" id="f_13"]
 atlas = ExtResource("1_sheet")
-region = Rect2(320, 640, 320, 320)
-
-[sub_resource type="AtlasTexture" id="f_14"]
-atlas = ExtResource("1_sheet")
-region = Rect2(640, 640, 320, 320)
-
-[sub_resource type="AtlasTexture" id="f_15"]
-atlas = ExtResource("1_sheet")
-region = Rect2(960, 640, 320, 320)
-
-[sub_resource type="AtlasTexture" id="f_16"]
-atlas = ExtResource("1_sheet")
-region = Rect2(1280, 640, 320, 320)
-
-[sub_resource type="AtlasTexture" id="f_17"]
-atlas = ExtResource("1_sheet")
-region = Rect2(1600, 640, 320, 320)
+region = Rect2(1920, 320, 320, 320)
 
 [resource]
 animations = [{
@@ -118,18 +102,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("f_13")
-}, {
-"duration": 1.0,
-"texture": SubResource("f_14")
-}, {
-"duration": 1.0,
-"texture": SubResource("f_15")
-}, {
-"duration": 1.0,
-"texture": SubResource("f_16")
-}, {
-"duration": 1.0,
-"texture": SubResource("f_17")
 }],
 "loop": false,
 "name": &"target",
