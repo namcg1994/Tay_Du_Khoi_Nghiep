@@ -1,0 +1,11 @@
+Bạch Long Mã • Comic Ultimate "Một Cuốc Tới Tây Thiên" — mốc thời gian (giây, tính từ lúc bấm skill Xe Ôm Thần Tốc)
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. Sửa số ở đây thì sửa cả BL_ULT_CUES trong assets/ui/main/main_screen.gd.
+
+0.00  ult_start   màn tối dần (0.24 s)
+0.24  cutin_in    cutin 540x960 bắt đầu (khung 001): 3 ô truyện trượt vào (đặt xe -> Bạch Long -> Đường Tăng lên xe)
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ MỘT CUỐC TỚI TÂY THIÊN
+1.12  cutin_out   khung 013-020 vệt tốc độ quét, các ô trượt ra (khung 020 trống)
+1.44  xe_om       hết cutin, Bạch Long tung Xe Ôm Thần Tốc (hồi chiêu tính từ đây)
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).
+Chưa có SFX: comic_ultimate.gd vẫn phát tín hiệu sfx_cue(id) ở từng mốc, khi có file thì thêm bảng âm thanh như BG_ULT_SFX.
