@@ -1,0 +1,19 @@
+Bạch Long Mã • Comic Ultimate "Một Cuốc Tới Tây Thiên" — mốc thời gian (giây, tính từ lúc bấm skill Xe Ôm Thần Tốc)
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. File SFX ghép theo thứ tự tên file 01-13 (assets/sfx/bach_long/ultimate/). Sửa số ở đây thì sửa cả BL_ULT_CUES / BL_ULT_SFX / BL_SFX_HITS trong assets/ui/main/main_screen.gd.
+
+0.00  ult_start   màn tối dần (0.24 s)                                              SFX 01_DonMoi
+0.24  cutin_in    cutin bắt đầu (khung 001): ô 1, ngón tay bấm chốt cuốc Tây Thiên    SFX 02_ChotCuoc
+0.36  panel_2     khung 004: ô 2 Bạch Long trượt vào                                SFX 03_LongMa
+0.44  panel_3     khung 006: ô 3 Đường Tăng trên xe rồng trượt vào                  SFX 04_CoiXe
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ MỘT CUỐC TỚI TÂY THIÊN                  (không SFX)
+1.12  cutin_out   khung 013-020 vệt tốc độ quét, các ô trượt ra (khung 020 trống)   (không SFX)
+1.44  xe_om       hết cutin, Bạch Long biến hình (ride 00, hồi chiêu tính từ đây)   SFX 05_HoaRong
+1.92  ignite      ride khung 8: xe rồng thành hình                                  SFX 06_KhoiDong
+2.28  mount       jump 00: Đường Tăng hoá hoa sen bay lên yên                       SFX 07_SenBay
+3.36  rev         ride 16: lấy đà                                                   SFX 08_VitGa
+3.48  wheelie     ride 18 (dash_start_frame): bốc đầu, xe bắt đầu chạy              SFX 09_BocDau
+--    hit         mỗi quái bị đầu xe tông 1 lần (3.48-4.48)                         SFX 10/11/12_Hit xoay vòng
+4.78  done        hết skill, Bạch Long + Đường Tăng hiện lại                         SFX 13_HoanTat
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).
+Mốc trong skill tính từ XeOmSkill (data/game_config.json -> skills.xe_om), đổi số ở đó thì tiếng đi theo.

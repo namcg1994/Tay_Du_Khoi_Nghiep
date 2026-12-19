@@ -1,0 +1,16 @@
+Tôn Ngộ Không • Comic Ultimate "Phân Thân Chạy Deadline" — mốc thời gian (giây, tính từ lúc bấm skill)
+Mốc đặt theo mốc hình đã cho; file SFX ghép theo thứ tự tên file 01-09 (assets/sfx/ngo_khong/ultimate/).
+Sửa số ở đây thì sửa cả NGO_ULT_CUES / NGO_ULT_SFX trong assets/ui/main/main_screen.gd cho khớp.
+
+0.00  ult_start       màn tối dần (0.24 s)                                   SFX 01_BaoThuc
+0.24  cutin_in        cutin 540x960 bắt đầu (khung 001)                      SFX 02_XeGio
+0.68  cutin_hold      khung 012 giữ 440 ms, chữ PHÂN THÂN CHẠY DEADLINE       SFX 03_Deadline
+1.12  cutin_out       cutin trượt ra (khung 013-020)                         SFX 02_XeGio (dùng lại)
+1.44  dash            hết cutin, Ngộ Không lao lên (Deadline Sprint từ khung 06) SFX 04_LaoToi
+1.84  hit_first       va chạm đầu: trúng quái gần nhất                        SFX 05_Cham
+2.08  clone_split     tách phân thân: mỗi quái còn sống 1 phân thân Target    SFX 06_PhanThan
+2.48  swing           phân thân giơ gậy (khung 05 của Target)                 SFX 07_VungGay
+2.72  hit_all         đánh toàn bộ mục tiêu (khung 08 Target), 1 lần/quái     SFX 08_CanQuet
+2.96  vanish          phân thân tan thành khói (khung 11 của Target)           SFX 09_TanBien
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).

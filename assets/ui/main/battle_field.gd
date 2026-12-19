@@ -31,10 +31,13 @@ const GameConfig := preload("res://core/game_config.gd")
 const StageModel := preload("res://core/economy/stage_model.gd")
 const CombatModel := preload("res://core/economy/combat_model.gd")
 ## Các loài quái (mỗi loài một pool riêng POOL_SIZE con). Loài của từng loại quái thật nằm ở LOOK[..]["species"].
+## Giữ ĐƯỜNG DẪN, load() lần đầu trong _ready rồi giữ trong cache tĩnh (không preload) để editor dựng tài liệu script
+## ("Updating scripts documentation") không phải tải scene + texture.
 const ENEMY_SCENES := {
-	"chuot": preload("res://assets/enemies/chuot_tieu_yeu/chuot_tieu_yeu.tscn"),
-	"meo": preload("res://assets/enemies/meo_tieu_yeu/meo_tieu_yeu.tscn"),
+	"chuot": "res://assets/enemies/chuot_tieu_yeu/chuot_tieu_yeu.tscn",
+	"meo": "res://assets/enemies/meo_tieu_yeu/meo_tieu_yeu.tscn",
 }
+static var _enemy_scene_cache: Dictionary = {}   # loài -> PackedScene
 const DEMO_MEO_CHANCE := 0.4          # demo cũ (chưa bind_state): xác suất đẻ Mèo thay vì Chuột
 
 const GROUND_Y := 1235.0              # mặt đường: chân nhân vật (Slot_*) ở y này trong main_ui
@@ -149,8 +152,11 @@ class HitSpark extends Node2D:
 func _ready() -> void:
 	y_sort_enabled = true
 	for species in ENEMY_SCENES:
+		if not _enemy_scene_cache.has(species):
+			_enemy_scene_cache[species] = load(ENEMY_SCENES[species])
+		var scene: PackedScene = _enemy_scene_cache[species]
 		for i in POOL_SIZE:
-			var e: Node2D = ENEMY_SCENES[species].instantiate()
+			var e: Node2D = scene.instantiate()
 			e.set_meta("species", species)
 			add_child(e)
 			e.visible = false

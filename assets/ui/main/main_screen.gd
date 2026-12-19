@@ -15,12 +15,50 @@ const UIKit := preload("res://assets/ui/main/ui_kit.gd")
 const HudBar := preload("res://assets/ui/main/hud_bar.gd")
 const UpgradePanel := preload("res://assets/ui/main/hero_upgrade_panel.gd")
 const NavBar := preload("res://assets/ui/main/nav_bar.gd")
-const MAIN_UI := preload("res://assets/ui/main/main_ui.tscn")
-const PHAN_THAN_VFX := preload("res://assets/fx/ngo_khong/phan_than/phan_than_vfx.tscn")
-const COACHING_VFX := preload("res://assets/fx/duong_tang/coaching/coaching_vfx.tscn")
+## Scene (.tscn) giữ dạng ĐƯỜNG DẪN và load() lúc cần, KHÔNG preload: editor tải từng script để dựng tài liệu
+## ("Updating scripts documentation"), preload scene ở đây kéo theo cả 4 model 3D + texture + shader => mở dự án lần đầu
+## trên Windows (D3D12) bị treo rất lâu ở bước đó. _scene() giữ scene đã tải trong cache tĩnh (như preload cũ: tải 1 lần, dùng mãi).
+const MAIN_UI_PATH := "res://assets/ui/main/main_ui.tscn"
+const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/deadline_sprint/deadline_sprint_vfx.tscn"   # bản sprite 2D; bản cũ (cần Hero 3D): phan_than/phan_than_vfx.tscn
+const CloneTargetWave := preload("res://assets/fx/ngo_khong/clone_after_hit/clone_target_wave.gd")
+const ComicUltimate := preload("res://assets/fx/common/comic_ultimate/comic_ultimate.gd")
+## Comic Ultimate của Ngộ Không: cutin 0.24-1.44 s rồi mới ra đòn (mốc: assets/fx/ngo_khong/comic_ultimate/Timing.txt).
+## false = bỏ cutin, ra đòn ngay như trước.
+const USE_COMIC_ULTIMATE := true
+const NGO_CUTIN := preload("res://assets/fx/ngo_khong/comic_ultimate/FX_NgoKhong_ComicUltimate_Cutin_v01.tres")
+const NGO_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "dash": 1.44, "hit_first": 1.84, "clone_split": 2.08,
+		"swing": 2.48, "hit_all": 2.72, "vanish": 2.96}
+const NGO_SFX_DIR := "res://assets/sfx/ngo_khong/ultimate/SFX_NgoKhong_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/ngo_khong/comic_ultimate/Timing.txt).
+const NGO_ULT_SFX := {"ult_start": "01_BaoThuc", "cutin_in": "02_XeGio", "cutin_hold": "03_Deadline", "cutin_out": "02_XeGio",
+		"dash": "04_LaoToi", "hit_first": "05_Cham", "clone_split": "06_PhanThan", "swing": "07_VungGay",
+		"hit_all": "08_CanQuet", "vanish": "09_TanBien"}
+const NGO_ULT_DASH_FRAME := 6        # Deadline Sprint chạy từ khung lao lên (cutin đã thay phần nạp chiêu)
+const NGO_ULT_HIT_AFTER := 0.40      # 1.44 s -> 1.84 s: va chạm đầu
+## Comic Ultimate của Đường Tăng "Hội Thảo Giác Ngộ": cùng nhịp Ngộ Không (40 ms/khung, khung 012 giữ 440 ms),
+## 16 khung nên cutin 0.24-1.28 s, hết cutin mới tung Coaching (mốc: assets/fx/duong_tang/comic_ultimate/Timing.txt).
+const DT_CUTIN := preload("res://assets/fx/duong_tang/comic_ultimate/FX_DuongTang_ComicUltimate_Cutin_v01.tres")
+const DT_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "coaching": 1.28}
+const DT_SFX_DIR := "res://assets/sfx/duong_tang/ultimate/SFX_DuongTang_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/duong_tang/comic_ultimate/Timing.txt). lotus/ripple/shield/stun tính theo khung
+## của Coaching (khung 9 hoa sen, 15 gợn sóng, effect_frame áp khiên + choáng) cộng mốc "coaching".
+const DT_ULT_SFX := {"ult_start": "01_Kinh", "cutin_in": "02_Cham", "cutin_hold": "03_GiacNgo", "coaching": "04_Mo",
+		"lotus": "05_HoaSen", "ripple": "06_LanSong", "shield": "07_Khien", "stun": "08_Choang"}
+const DT_SFX_READY := "09_HoiChieu"   # Coaching hồi xong, sẵn sàng tung lại
+## Comic Ultimate của Bát Giới "Nạp Năng Lượng Giờ Trưa": 20 khung 540x960, cùng nhịp Ngộ Không (khung 012 giữ 440 ms),
+## cutin 0.24-1.44 s, hết cutin mới tung Nghỉ Trưa (mốc: assets/fx/bat_gioi/comic_ultimate/Timing.txt).
+const BG_CUTIN := preload("res://assets/fx/bat_gioi/comic_ultimate/FX_BatGioi_ComicUltimate_Cutin_v01.tres")
+const BG_ULT_CUES := {"pop": 0.44, "cutin_hold": 0.68, "cutin_out": 1.12, "nghi_trua": 1.44}
+const BG_SFX_DIR := "res://assets/sfx/bat_gioi/ultimate/SFX_BatGioi_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/bat_gioi/comic_ultimate/Timing.txt). Mốc trong skill = "nghi_trua" + khung Nghỉ Trưa (30 fps):
+## bite khung 16 (miếng cắn đầu), burp khung 35 (pose No, ợ), share effect_frame (pose Chia, áp buff), def_up/atk_up ngay sau.
+const BG_ULT_SFX := {"cutin_in": "01_BongBong", "pop": "02_BatNay", "cutin_hold": "03_DoiBung", "cutin_out": "01_BongBong",
+		"bite": "04_Ngoam", "burp": "05_O", "share": "06_ChiaSe", "def_up": "07_TangThu", "atk_up": "08_TangCong"}
+const BG_SKILL_FRAMES := {"bite": 16.0, "burp": 35.0, "def_up": 47.0, "atk_up": 51.0}
+const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
-const NGHI_TRUA_VFX := preload("res://assets/fx/bat_gioi/nghi_trua/nghi_trua_vfx.tscn")
+const NGHI_TRUA_VFX_PATH := "res://assets/fx/bat_gioi/nghi_trua/nghi_trua_vfx.tscn"
 const SideMenu := preload("res://assets/ui/main/side_menu.gd")
 const BattleField := preload("res://assets/ui/main/battle_field.gd")
 const LootLayer := preload("res://assets/ui/main/loot_layer.gd")
@@ -29,6 +67,15 @@ const GameState := preload("res://core/economy/game_state.gd")
 const StageModel := preload("res://core/economy/stage_model.gd")
 const HeroProgress := preload("res://core/economy/hero_progress.gd")
 const GameConfig := preload("res://core/game_config.gd")
+
+static var _scene_cache: Dictionary = {}   # path -> PackedScene, xem chú thích ở MAIN_UI_PATH
+
+
+static func _scene(path: String) -> PackedScene:
+	if not _scene_cache.has(path):
+		_scene_cache[path] = load(path)
+	return _scene_cache[path]
+
 
 const DEMO_PARTY_HP := 1000.0     # máu đội giả định khi chưa có GameState (chế độ demo/tool chụp ảnh)
 const SAVE_INTERVAL := 5.0
@@ -90,6 +137,8 @@ var main_ui: Control
 var field: Node2D     # BattleField (quái + va chạm + đẩy lùi)
 var loot: Node2D      # LootLayer (tài nguyên rơi)
 var _phan_than_fx: Node2D
+var _clone_wave: Node2D            # phân thân Target sau va chạm (clone_target_wave.gd)
+var _ultimate: CanvasLayer          # Comic Ultimate (cutin) dùng chung
 var _coaching_fx: Node2D
 var _nghi_trua_fx: Node2D
 var coaching = CoachingSkill.new()   # logic skill Buổi Coaching Thức Tỉnh (ô kỹ năng 1)
@@ -109,6 +158,9 @@ var _save_timer: Timer
 
 
 func _ready() -> void:
+	# Tải sẵn mọi scene ngay khi mở màn (như preload cũ) để lần tung kỹ năng đầu tiên không bị khựng vì đọc đĩa.
+	for path in [MAIN_UI_PATH, PHAN_THAN_VFX_PATH, COACHING_VFX_PATH, NGHI_TRUA_VFX_PATH]:
+		_scene(path)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var insets := _safe_insets()
 	_build(insets.x, insets.y)
@@ -155,7 +207,7 @@ func _build(inset_top: float, inset_bottom: float) -> void:
 	battle.clip_contents = true
 	battle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(battle)
-	main_ui = MAIN_UI.instantiate()
+	main_ui = _scene(MAIN_UI_PATH).instantiate()
 	main_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_ui.position = Vector2(0, -(BATTLE_CROP_TOP + inset_bottom))
 	battle.add_child(main_ui)
@@ -467,8 +519,29 @@ func cast_nghi_trua() -> bool:
 		if upgrade_panel != null and nghi_trua.cooldown_left > 0.0:
 			upgrade_panel.toast("Bát Giới còn %ds nữa mới được nghỉ trưa tiếp!" % ceili(nghi_trua.cooldown_left), C_BAD)
 		return false
+	if USE_COMIC_ULTIMATE:
+		if _ultimate == null:
+			_ultimate = ComicUltimate.new()
+			add_child(_ultimate)
+		if _ultimate.is_playing():
+			return false                      # đang chiếu cutin (của Bát Giới hoặc hero khác)
+		_ultimate.play(BG_CUTIN, _bg_ult_cues(), _bg_ult_sounds())
+		_start_nghi_trua_after_cutin()
+		return true
+	_start_nghi_trua()
+	return true
+
+
+func _start_nghi_trua_after_cutin() -> void:
+	await _ultimate.cutin_finished
+	if nghi_trua.is_ready():
+		_start_nghi_trua()
+
+
+## Phần tung Nghỉ Trưa thật (sau cutin): hồi chiêu, logic buff và VFX.
+func _start_nghi_trua() -> void:
 	if _nghi_trua_fx == null:
-		_nghi_trua_fx = NGHI_TRUA_VFX.instantiate()
+		_nghi_trua_fx = _scene(NGHI_TRUA_VFX_PATH).instantiate()
 		main_ui.add_child(_nghi_trua_fx)          # thêm sau Hero => vẽ đè lên Hero
 		_nghi_trua_fx.z_index = BattleField.Z_SKILL_FX
 	nghi_trua.cast()
@@ -481,7 +554,6 @@ func cast_nghi_trua() -> bool:
 		if h != null:
 			allies.append(h)
 	_nghi_trua_fx.play(main_ui.get_node("Hero_BatGioi"), allies)
-	return true
 
 
 func _on_nghi_trua_buff(atk_m: float, def_m: float) -> void:
@@ -493,6 +565,8 @@ func _on_nghi_trua_buff(atk_m: float, def_m: float) -> void:
 func _tick_coaching(delta: float) -> void:
 	var was_cd: float = coaching.cooldown_left
 	coaching.tick(delta, state.party_max() if state != null else DEMO_PARTY_HP)
+	if was_cd > 0.0 and coaching.cooldown_left <= 0.0:
+		_play_sfx(DT_SFX_DIR % DT_SFX_READY)
 	if upgrade_panel != null and (was_cd > 0.0 or coaching.cooldown_left > 0.0):
 		_skill_cd[1] = coaching.cooldown_left
 		upgrade_panel.set_skill_cooldown(1, coaching.cooldown_left, coaching.cfg("cooldown"), false)
@@ -506,8 +580,29 @@ func cast_coaching() -> bool:
 		if upgrade_panel != null and coaching.cooldown_left > 0.0:
 			upgrade_panel.toast("Coaching còn %ds nữa mới họp lại được!" % ceili(coaching.cooldown_left), C_BAD)
 		return false
+	if USE_COMIC_ULTIMATE:
+		if _ultimate == null:
+			_ultimate = ComicUltimate.new()
+			add_child(_ultimate)
+		if _ultimate.is_playing():
+			return false                      # đang chiếu cutin (của Đường Tăng hoặc hero khác)
+		_ultimate.play(DT_CUTIN, _dt_ult_cues(), _dt_ult_sounds())
+		_start_coaching_after_cutin()
+		return true
+	_start_coaching()
+	return true
+
+
+func _start_coaching_after_cutin() -> void:
+	await _ultimate.cutin_finished
+	if coaching.is_ready():
+		_start_coaching()
+
+
+## Phần tung Coaching thật (sau cutin): hồi chiêu, logic khiên/choáng và VFX.
+func _start_coaching() -> void:
 	if _coaching_fx == null:
-		_coaching_fx = COACHING_VFX.instantiate()
+		_coaching_fx = _scene(COACHING_VFX_PATH).instantiate()
 		main_ui.add_child(_coaching_fx)           # thêm sau Hero => vẽ đè lên Hero
 		_coaching_fx.z_index = BattleField.Z_SKILL_FX
 	coaching.cast()
@@ -524,7 +619,6 @@ func cast_coaching() -> bool:
 		for p in field.enemy_feet():
 			out.append(field.to_global(p))
 		return out)
-	return true
 
 
 func _on_coaching_effect(_shield: float, stun_s: float) -> void:
@@ -532,17 +626,122 @@ func _on_coaching_effect(_shield: float, stun_s: float) -> void:
 
 
 ## Tung VFX "Phân Thân Chạy Deadline" của Ngộ Không.
-## Mỗi nhát chém của phân thân gây sát thương lên quái gần điểm chém nhất (BattleField.clone_strike).
+## Nhát trúng đầu gây sát thương quái gần nhất, rồi mỗi quái còn sống bị 1 phân thân đánh 1 lần (clone_target_wave.gd).
 ## target = điểm đích theo toạ độ main_ui (mặc định: lao tới quái gần đội nhất, chưa có quái thì bên phải Hero).
 func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 	if _phan_than_fx == null:
-		_phan_than_fx = PHAN_THAN_VFX.instantiate()
+		_phan_than_fx = _scene(PHAN_THAN_VFX_PATH).instantiate()
 		main_ui.add_child(_phan_than_fx)     # thêm sau Hero => vẽ đè lên Hero
 		_phan_than_fx.z_index = BattleField.Z_SKILL_FX
-		_phan_than_fx.clone_hit.connect(func(_i: int, pos: Vector2) -> void: field.clone_strike(pos))
+		_phan_than_fx.clone_hit.connect(_on_phan_than_hit)
+		# "Phân thân sau va chạm": sau nhát trúng đầu 0.24 s, mỗi quái còn sống có 1 phân thân đánh tại chỗ (mỗi quái 1 lần sát thương)
+		_clone_wave = CloneTargetWave.new()
+		main_ui.add_child(_clone_wave)
+		_clone_wave.z_index = BattleField.Z_SKILL_FX
 	if target == Vector2.INF:
 		var e: Node2D = field.front_enemy()
 		if e != null:
 			# đích = vị trí NGỰC phân thân khi tới nơi (chân quái - 124px); trừ ~40px để nhát chém rơi đúng vào quái
 			target = Vector2(e.position.x - 40.0, e.position.y - 124.0)
+	if USE_COMIC_ULTIMATE:
+		_play_ngo_ultimate()
+		return
+	_clone_wave.begin(field)
 	_phan_than_fx.play(main_ui.get_node("Hero"), target)
+
+
+var _ngo_sfx_cache := {}
+
+
+var _dt_sfx_cache := {}
+var _bg_sfx_cache := {}
+
+
+func _bg_ult_sounds() -> Dictionary:
+	if _bg_sfx_cache.is_empty():
+		for id in BG_ULT_SFX:
+			var st := load(BG_SFX_DIR % BG_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_bg_sfx_cache[id] = st
+	return _bg_sfx_cache
+
+
+## Mốc Ultimate Bát Giới: cutin + các khung chính của Nghỉ Trưa (tính từ lúc hết cutin).
+func _bg_ult_cues() -> Dictionary:
+	var c: float = BG_ULT_CUES["nghi_trua"]
+	var cues := BG_ULT_CUES.duplicate()
+	for id in BG_SKILL_FRAMES:
+		cues[id] = c + nghi_trua.frame_time(BG_SKILL_FRAMES[id])
+	cues["share"] = c + nghi_trua.effect_time()
+	return cues
+var _sfx_player: AudioStreamPlayer
+
+
+func _dt_ult_sounds() -> Dictionary:
+	if _dt_sfx_cache.is_empty():
+		for id in DT_ULT_SFX:
+			var st := load(DT_SFX_DIR % DT_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_dt_sfx_cache[id] = st
+	return _dt_sfx_cache
+
+
+## Mốc Ultimate Đường Tăng: cutin + các khung chính của Coaching (tính từ lúc hết cutin).
+func _dt_ult_cues() -> Dictionary:
+	var c: float = DT_ULT_CUES["coaching"]
+	var cues := DT_ULT_CUES.duplicate()
+	cues["lotus"] = c + coaching.frame_time(CoachingSkill.FRAME_CAST)
+	cues["ripple"] = c + coaching.frame_time(CoachingSkill.FRAME_PEAK)
+	cues["shield"] = c + coaching.effect_time()
+	cues["stun"] = c + coaching.effect_time()
+	return cues
+
+
+## Phát 1 tiếng lẻ (ngoài Ultimate), vd. báo hồi chiêu xong.
+func _play_sfx(path: String) -> void:
+	var st := load(path) as AudioStream
+	if st == null:
+		return
+	if _sfx_player == null:
+		_sfx_player = AudioStreamPlayer.new()
+		_sfx_player.bus = &"Master"
+		_sfx_player.volume_db = -3.0
+		add_child(_sfx_player)
+	_sfx_player.stream = st
+	_sfx_player.play()
+
+
+func _ngo_ult_sounds() -> Dictionary:
+	if _ngo_sfx_cache.is_empty():
+		for id in NGO_ULT_SFX:
+			var st := load(NGO_SFX_DIR % NGO_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_ngo_sfx_cache[id] = st
+	return _ngo_sfx_cache
+
+
+## Comic Ultimate: cutin trước, hết cutin (1.44 s) Ngộ Không lao lên, va chạm đầu đúng 1.84 s,
+## phân thân Target ra 2.08 s, đánh toàn bộ mục tiêu 2.72 s. Mục tiêu chọn lúc hết cutin (quái có thể đã di chuyển).
+func _play_ngo_ultimate() -> void:
+	if _ultimate == null:
+		_ultimate = ComicUltimate.new()
+		add_child(_ultimate)
+	if _ultimate.is_playing() or _phan_than_fx.is_playing():
+		return
+	_ultimate.play(NGO_CUTIN, NGO_ULT_CUES, _ngo_ult_sounds())
+	await _ultimate.cutin_finished
+	if not is_instance_valid(_phan_than_fx) or not is_instance_valid(main_ui):
+		return
+	var target := Vector2.INF
+	var e: Node2D = field.front_enemy()
+	if e != null:
+		target = Vector2(e.position.x - 40.0, e.position.y - 124.0)
+	_clone_wave.begin(field)
+	_phan_than_fx.play(main_ui.get_node("Hero"), target, NGO_ULT_DASH_FRAME, NGO_ULT_HIT_AFTER)
+
+
+## Nhát chém của Deadline Sprint: nhát đầu (index 0) là "va chạm đầu" -> đánh quái gần nhất + gọi đợt phân thân Target;
+## các nhát sau chỉ là hình (sát thương đã do phân thân Target chia đều, mỗi quái 1 lần).
+func _on_phan_than_hit(index: int, pos: Vector2) -> void:
+	if index == 0:
+		_clone_wave.first_impact(pos)

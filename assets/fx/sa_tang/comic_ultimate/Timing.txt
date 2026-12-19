@@ -1,0 +1,16 @@
+Sa Tăng • Comic Ultimate "Hành Lý Quá Cân" — mốc thời gian (giây, tính từ lúc bấm skill Hành Lý Quá Cân)
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. File SFX ghép theo thứ tự tên file 01-09 (assets/sfx/sa_tang/ultimate/). Sửa số ở đây thì sửa cả ST_ULT_CUES / ST_ULT_SFX trong assets/ui/main/main_screen.gd.
+
+0.00  ult_start   màn tối dần (0.24 s)                                           SFX 01_CanDienTu
+0.24  cutin_in    cutin 540x960 bắt đầu (khung 001)                               SFX 02_KhungRoi
+0.36  crack       khung 004: vali đập nứt nền                                     SFX 03_NutVo
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ HÀNH LÝ QUÁ CÂN                       SFX 04_QuaCan
+1.12  cutin_out   khung 013-020 cutin vỡ kính rồi tan (khung 020 trống)           (không SFX)
+1.44  hanh_ly     hết cutin, Sa Tăng tung Hành Lý (hồi chiêu tính từ đây)         SFX 05_KhoaVali
+1.68  lift        khung 3 Hành Lý: nhấc vali qua đầu                              SFX 06_NhacVali
+1.92  throw       khung 6 (release_frame): ném vali                               SFX 07_Nem
+2.72  slam        khung 16 (impact_frame): vali đập đất, sát thương               SFX 08_DapDat
+2.80  stun        khung 17: quái bị choáng                                        SFX 09_Choang
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).
+Mốc lift/throw/slam/stun tính từ khung Hành Lý trong data/game_config.json (12.5 fps), đổi khung ở đó thì tiếng đi theo.
