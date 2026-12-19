@@ -39,6 +39,12 @@ const NGO_ULT_HIT_AFTER := 0.40      # 1.44 s -> 1.84 s: va chạm đầu
 ## 16 khung nên cutin 0.24-1.28 s, hết cutin mới tung Coaching (mốc: assets/fx/duong_tang/comic_ultimate/Timing.txt).
 const DT_CUTIN := preload("res://assets/fx/duong_tang/comic_ultimate/FX_DuongTang_ComicUltimate_Cutin_v01.tres")
 const DT_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "coaching": 1.28}
+const DT_SFX_DIR := "res://assets/sfx/duong_tang/ultimate/SFX_DuongTang_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/duong_tang/comic_ultimate/Timing.txt). lotus/ripple/shield/stun tính theo khung
+## của Coaching (khung 9 hoa sen, 15 gợn sóng, effect_frame áp khiên + choáng) cộng mốc "coaching".
+const DT_ULT_SFX := {"ult_start": "01_Kinh", "cutin_in": "02_Cham", "cutin_hold": "03_GiacNgo", "coaching": "04_Mo",
+		"lotus": "05_HoaSen", "ripple": "06_LanSong", "shield": "07_Khien", "stun": "08_Choang"}
+const DT_SFX_READY := "09_HoiChieu"   # Coaching hồi xong, sẵn sàng tung lại
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -529,6 +535,8 @@ func _on_nghi_trua_buff(atk_m: float, def_m: float) -> void:
 func _tick_coaching(delta: float) -> void:
 	var was_cd: float = coaching.cooldown_left
 	coaching.tick(delta, state.party_max() if state != null else DEMO_PARTY_HP)
+	if was_cd > 0.0 and coaching.cooldown_left <= 0.0:
+		_play_sfx(DT_SFX_DIR % DT_SFX_READY)
 	if upgrade_panel != null and (was_cd > 0.0 or coaching.cooldown_left > 0.0):
 		_skill_cd[1] = coaching.cooldown_left
 		upgrade_panel.set_skill_cooldown(1, coaching.cooldown_left, coaching.cfg("cooldown"), false)
@@ -548,7 +556,7 @@ func cast_coaching() -> bool:
 			add_child(_ultimate)
 		if _ultimate.is_playing():
 			return false                      # đang chiếu cutin (của Đường Tăng hoặc hero khác)
-		_ultimate.play(DT_CUTIN, DT_ULT_CUES)
+		_ultimate.play(DT_CUTIN, _dt_ult_cues(), _dt_ult_sounds())
 		_start_coaching_after_cutin()
 		return true
 	_start_coaching()
@@ -613,6 +621,44 @@ func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 
 
 var _ngo_sfx_cache := {}
+
+
+var _dt_sfx_cache := {}
+var _sfx_player: AudioStreamPlayer
+
+
+func _dt_ult_sounds() -> Dictionary:
+	if _dt_sfx_cache.is_empty():
+		for id in DT_ULT_SFX:
+			var st := load(DT_SFX_DIR % DT_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_dt_sfx_cache[id] = st
+	return _dt_sfx_cache
+
+
+## Mốc Ultimate Đường Tăng: cutin + các khung chính của Coaching (tính từ lúc hết cutin).
+func _dt_ult_cues() -> Dictionary:
+	var c: float = DT_ULT_CUES["coaching"]
+	var cues := DT_ULT_CUES.duplicate()
+	cues["lotus"] = c + coaching.frame_time(CoachingSkill.FRAME_CAST)
+	cues["ripple"] = c + coaching.frame_time(CoachingSkill.FRAME_PEAK)
+	cues["shield"] = c + coaching.effect_time()
+	cues["stun"] = c + coaching.effect_time()
+	return cues
+
+
+## Phát 1 tiếng lẻ (ngoài Ultimate), vd. báo hồi chiêu xong.
+func _play_sfx(path: String) -> void:
+	var st := load(path) as AudioStream
+	if st == null:
+		return
+	if _sfx_player == null:
+		_sfx_player = AudioStreamPlayer.new()
+		_sfx_player.bus = &"Master"
+		_sfx_player.volume_db = -3.0
+		add_child(_sfx_player)
+	_sfx_player.stream = st
+	_sfx_player.play()
 
 
 func _ngo_ult_sounds() -> Dictionary:

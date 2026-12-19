@@ -1,11 +1,16 @@
 Đường Tăng • Comic Ultimate "Hội Thảo Giác Ngộ" — mốc thời gian (giây, tính từ lúc bấm skill Coaching)
-Không có readme riêng nên dùng cùng nhịp với Ngộ Không. Sửa số ở đây thì sửa cả DT_ULT_CUES trong assets/ui/main/main_screen.gd.
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. File SFX ghép theo thứ tự tên file 01-09 (assets/sfx/duong_tang/ultimate/). Sửa số ở đây thì sửa cả DT_ULT_CUES / DT_ULT_SFX trong assets/ui/main/main_screen.gd.
 
-0.00  ult_start   màn tối dần (0.24 s)
-0.24  cutin_in    cutin 450x800 bắt đầu (khung 001), phủ kín màn dọc
-0.68  cutin_hold  khung 012 giữ 440 ms, chữ HỘI THẢO GIÁC NGỘ
-1.12  cutin_out   khung 013-016 cutin sáng loá rồi tan
-1.28  coaching    hết cutin, Đường Tăng tung Buổi Coaching Thức Tỉnh (hồi chiêu tính từ đây)
+0.00  ult_start   màn tối dần (0.24 s)                                        SFX 01_Kinh
+0.24  cutin_in    cutin 450x800 bắt đầu (khung 001), phủ kín màn dọc           SFX 02_Cham
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ HỘI THẢO GIÁC NGỘ                  SFX 03_GiacNgo
+1.12  cutin_out   khung 013-016 cutin sáng loá rồi tan                         (không SFX)
+1.28  coaching    hết cutin, Đường Tăng tung Coaching (hồi chiêu tính từ đây)    SFX 04_Mo
+1.58  lotus       khung 9 Coaching: hologram hoa sen mở ra                     SFX 05_HoaSen
+1.78  ripple      khung 15 Coaching: giơ tay, vòng gợn sóng đầu                SFX 06_LanSong
+1.98  shield      khung 21 Coaching: áp khiên cả đội                           SFX 07_Khien
+1.98  stun        khung 21 Coaching: choáng toàn bộ quái                       SFX 08_Choang
+--    ready       Coaching hồi chiêu xong (20 s sau 1.28), sẵn sàng tung lại    SFX 09_HoiChieu
 
 Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 15 x 40 + 440 = 1040 ms (0.24 -> 1.28).
-Chưa có SFX: comic_ultimate.gd vẫn phát tín hiệu sfx_cue(id) ở từng mốc, khi có file thì thêm bảng âm thanh như NGO_ULT_SFX.
+Mốc lotus/ripple/shield/stun tính từ khung Coaching trong data/game_config.json (30 fps), đổi khung ở đó thì tiếng đi theo.
