@@ -35,6 +35,10 @@ const NGO_ULT_SFX := {"ult_start": "01_BaoThuc", "cutin_in": "02_XeGio", "cutin_
 		"hit_all": "08_CanQuet", "vanish": "09_TanBien"}
 const NGO_ULT_DASH_FRAME := 6        # Deadline Sprint chạy từ khung lao lên (cutin đã thay phần nạp chiêu)
 const NGO_ULT_HIT_AFTER := 0.40      # 1.44 s -> 1.84 s: va chạm đầu
+## Comic Ultimate của Đường Tăng "Hội Thảo Giác Ngộ": cùng nhịp Ngộ Không (40 ms/khung, khung 012 giữ 440 ms),
+## 16 khung nên cutin 0.24-1.28 s, hết cutin mới tung Coaching (mốc: assets/fx/duong_tang/comic_ultimate/Timing.txt).
+const DT_CUTIN := preload("res://assets/fx/duong_tang/comic_ultimate/FX_DuongTang_ComicUltimate_Cutin_v01.tres")
+const DT_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "coaching": 1.28}
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -538,6 +542,27 @@ func cast_coaching() -> bool:
 		if upgrade_panel != null and coaching.cooldown_left > 0.0:
 			upgrade_panel.toast("Coaching còn %ds nữa mới họp lại được!" % ceili(coaching.cooldown_left), C_BAD)
 		return false
+	if USE_COMIC_ULTIMATE:
+		if _ultimate == null:
+			_ultimate = ComicUltimate.new()
+			add_child(_ultimate)
+		if _ultimate.is_playing():
+			return false                      # đang chiếu cutin (của Đường Tăng hoặc hero khác)
+		_ultimate.play(DT_CUTIN, DT_ULT_CUES)
+		_start_coaching_after_cutin()
+		return true
+	_start_coaching()
+	return true
+
+
+func _start_coaching_after_cutin() -> void:
+	await _ultimate.cutin_finished
+	if coaching.is_ready():
+		_start_coaching()
+
+
+## Phần tung Coaching thật (sau cutin): hồi chiêu, logic khiên/choáng và VFX.
+func _start_coaching() -> void:
 	if _coaching_fx == null:
 		_coaching_fx = _scene(COACHING_VFX_PATH).instantiate()
 		main_ui.add_child(_coaching_fx)           # thêm sau Hero => vẽ đè lên Hero
@@ -556,7 +581,6 @@ func cast_coaching() -> bool:
 		for p in field.enemy_feet():
 			out.append(field.to_global(p))
 		return out)
-	return true
 
 
 func _on_coaching_effect(_shield: float, stun_s: float) -> void:

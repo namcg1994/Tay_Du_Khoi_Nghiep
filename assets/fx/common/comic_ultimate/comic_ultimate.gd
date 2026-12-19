@@ -112,7 +112,11 @@ static func cutin_length(frames: SpriteFrames) -> float:
 ## Phủ kín màn (cover), căn giữa.
 func _fit() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var k := maxf(vs.x / 540.0, vs.y / 960.0)
+	var fs := Vector2(540, 960)   # cỡ khung cutin (Ngộ Không 540x960, Đường Tăng 450x800...)
+	var sf := _sprite.sprite_frames
+	if sf != null and sf.get_frame_count(&"cutin") > 0:
+		fs = sf.get_frame_texture(&"cutin", 0).get_size()
+	var k := maxf(vs.x / fs.x, vs.y / fs.y)
 	_sprite.scale = Vector2(k, k)
 	_sprite.centered = true
 	_sprite.position = vs * 0.5

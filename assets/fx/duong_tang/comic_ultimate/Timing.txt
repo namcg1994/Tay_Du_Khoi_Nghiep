@@ -1,0 +1,11 @@
+Đường Tăng • Comic Ultimate "Hội Thảo Giác Ngộ" — mốc thời gian (giây, tính từ lúc bấm skill Coaching)
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. Sửa số ở đây thì sửa cả DT_ULT_CUES trong assets/ui/main/main_screen.gd.
+
+0.00  ult_start   màn tối dần (0.24 s)
+0.24  cutin_in    cutin 450x800 bắt đầu (khung 001), phủ kín màn dọc
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ HỘI THẢO GIÁC NGỘ
+1.12  cutin_out   khung 013-016 cutin sáng loá rồi tan
+1.28  coaching    hết cutin, Đường Tăng tung Buổi Coaching Thức Tỉnh (hồi chiêu tính từ đây)
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 15 x 40 + 440 = 1040 ms (0.24 -> 1.28).
+Chưa có SFX: comic_ultimate.gd vẫn phát tín hiệu sfx_cue(id) ở từng mốc, khi có file thì thêm bảng âm thanh như NGO_ULT_SFX.
