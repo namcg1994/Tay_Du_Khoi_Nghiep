@@ -22,7 +22,14 @@ const ANIM := &"target"
 const HIT_POINT := Vector2(214, 160)   # điểm trúng trong khung 320x320
 const HIT_FRAME := 8
 const START_DELAY := 0.24              # giây sau va chạm đầu
-const SCALE := 1.7                      # phân thân trên màn cao ~190 px (~0.7 lần Ngộ Không)
+const SCALE := 1.3                      # phân thân trên màn cao ~145 px
+## Quái đứng sát nhau (hàng đợi ~60-80 px) làm phân thân chồng lên nhau. Để từng phân thân tách rõ:
+##   - mỗi phân thân cách phân thân trước ít nhất MIN_GAP px; gần hơn thì đẩy lên/xuống luân phiên (LIFT px),
+##   - phân thân sau xuất hiện trễ STAGGER giây so với phân thân trước (không cùng khung một lúc),
+##   - phân thân ở gần (thấp hơn trên màn) vẽ đè lên phân thân ở xa.
+const MIN_GAP := 150.0
+const LIFT := 92.0
+const STAGGER := 0.07
 ## Điểm trúng đặt ở thân quái: chân quái + lệch này (giống tia lửa của BattleField.hit_enemy).
 const ENEMY_HIT_OFFSET := Vector2(-34, -112)
 const MAX_TARGETS := 12
@@ -97,14 +104,45 @@ func _damage(e: Node2D) -> void:
 func _spawn_all() -> void:
 	var list := _alive()
 	list.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.position.x < b.position.x)
+	var placed: Array[Vector2] = []
+	var r := _round
 	for i in mini(list.size(), MAX_TARGETS):
-		_spawn(list[i])
+		var e: Node2D = list[i]
+		var lift := 0.0
+		var k := 0
+		while _crowded(e.position + Vector2(0, lift), placed) and k < 2:
+			k += 1
+			lift = -LIFT if k == 1 else LIFT * 0.85     # hàng trên, rồi hàng dưới
+		placed.append(e.position + Vector2(0, lift))
+		if i == 0:
+			_spawn(e, lift)
+		else:
+			get_tree().create_timer(STAGGER * i, false).timeout.connect(func() -> void:
+				if r == _round and is_instance_valid(e) and e.is_alive():
+					_spawn(e, lift))
 
 
-func _spawn(e: Node2D) -> void:
+## Phân thân ở gần (y lớn) vẽ sau => nằm trên.
+func _sort_draw_order() -> void:
+	var vis := get_children().filter(func(c: Node) -> bool: return c is AnimatedSprite2D and c.visible)
+	vis.sort_custom(func(a: Node, b: Node) -> bool: return float(a.get_meta("y", 0.0)) < float(b.get_meta("y", 0.0)))
+	for c in vis:
+		move_child(c, -1)
+
+
+func _crowded(p: Vector2, placed: Array[Vector2]) -> bool:
+	for q in placed:
+		if absf(q.x - p.x) < MIN_GAP and absf(q.y - p.y) < LIFT * 0.7:
+			return true
+	return false
+
+
+func _spawn(e: Node2D, lift: float = 0.0) -> void:
 	var s: AnimatedSprite2D = _pool.pop_back() if not _pool.is_empty() else _make()
-	var hit_at: Vector2 = e.position + ENEMY_HIT_OFFSET
+	var hit_at: Vector2 = e.position + ENEMY_HIT_OFFSET + Vector2(0, lift)
 	s.position = to_local((_field as Node2D).to_global(hit_at)) - HIT_POINT * SCALE
+	s.set_meta("y", e.position.y + lift)
+	_sort_draw_order()
 	s.set_meta("enemy", e)
 	s.set_meta("round", _round)
 	s.visible = true

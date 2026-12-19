@@ -23,6 +23,9 @@ const HIT_FRAMES := [10, 11, 12]
 ## khung cuối trùng chỗ Hero, không bị giật khi hiện lại Hero thật.
 const RETURN_FRAME := 14
 const RETURN_DX := 202.0
+## true: sau nhát trúng đầu (khung 10) nhảy thẳng tới khung thu gậy, bỏ các khung 11-13 có phân thân vẽ sẵn,
+## để đợt phân thân Target (clone_after_hit/clone_target_wave.gd) đứng tách bạch, không chồng hình.
+@export var skip_to_return_after_first_hit := true
 ## Điểm chém mặc định khi không có quái: trước mặt Hero (toạ độ khung Hero).
 const DEFAULT_HIT := Vector2(420, 230)
 ## Lệch điểm chém từng phân thân quanh đích (giống làn chạy của bản cũ).
@@ -73,6 +76,9 @@ func is_playing() -> bool:
 
 
 func _on_frame() -> void:
+	if _playing and skip_to_return_after_first_hit and _sprite.frame > int(HIT_FRAMES[0]) and _sprite.frame < RETURN_FRAME:
+		_sprite.frame = RETURN_FRAME       # frame_changed bắn lại -> chạy tiếp phần dưới với khung RETURN_FRAME
+		return
 	if _playing and _sprite.frame == RETURN_FRAME:
 		var left := 0.0
 		for f in range(RETURN_FRAME, _sprite.sprite_frames.get_frame_count(&"cast")):
