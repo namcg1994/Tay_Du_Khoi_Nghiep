@@ -21,6 +21,14 @@ const NavBar := preload("res://assets/ui/main/nav_bar.gd")
 const MAIN_UI_PATH := "res://assets/ui/main/main_ui.tscn"
 const PHAN_THAN_VFX_PATH := "res://assets/fx/ngo_khong/deadline_sprint/deadline_sprint_vfx.tscn"   # bản sprite 2D; bản cũ (cần Hero 3D): phan_than/phan_than_vfx.tscn
 const CloneTargetWave := preload("res://assets/fx/ngo_khong/clone_after_hit/clone_target_wave.gd")
+const ComicUltimate := preload("res://assets/fx/common/comic_ultimate/comic_ultimate.gd")
+## Comic Ultimate của Ngộ Không: cutin 0.24-1.44 s rồi mới ra đòn (mốc: assets/fx/ngo_khong/comic_ultimate/Timing.txt).
+## false = bỏ cutin, ra đòn ngay như trước.
+const USE_COMIC_ULTIMATE := true
+const NGO_CUTIN := preload("res://assets/fx/ngo_khong/comic_ultimate/FX_NgoKhong_ComicUltimate_Cutin_v01.tres")
+const NGO_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "dash": 1.44, "hit_first": 1.84, "clone_split": 2.08, "hit_all": 2.72}
+const NGO_ULT_DASH_FRAME := 6        # Deadline Sprint chạy từ khung lao lên (cutin đã thay phần nạp chiêu)
+const NGO_ULT_HIT_AFTER := 0.40      # 1.44 s -> 1.84 s: va chạm đầu
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -104,6 +112,7 @@ var field: Node2D     # BattleField (quái + va chạm + đẩy lùi)
 var loot: Node2D      # LootLayer (tài nguyên rơi)
 var _phan_than_fx: Node2D
 var _clone_wave: Node2D            # phân thân Target sau va chạm (clone_target_wave.gd)
+var _ultimate: CanvasLayer          # Comic Ultimate (cutin) dùng chung
 var _coaching_fx: Node2D
 var _nghi_trua_fx: Node2D
 var coaching = CoachingSkill.new()   # logic skill Buổi Coaching Thức Tỉnh (ô kỹ năng 1)
@@ -566,8 +575,31 @@ func cast_phan_than(target: Vector2 = Vector2.INF) -> void:
 		if e != null:
 			# đích = vị trí NGỰC phân thân khi tới nơi (chân quái - 124px); trừ ~40px để nhát chém rơi đúng vào quái
 			target = Vector2(e.position.x - 40.0, e.position.y - 124.0)
+	if USE_COMIC_ULTIMATE:
+		_play_ngo_ultimate()
+		return
 	_clone_wave.begin(field)
 	_phan_than_fx.play(main_ui.get_node("Hero"), target)
+
+
+## Comic Ultimate: cutin trước, hết cutin (1.44 s) Ngộ Không lao lên, va chạm đầu đúng 1.84 s,
+## phân thân Target ra 2.08 s, đánh toàn bộ mục tiêu 2.72 s. Mục tiêu chọn lúc hết cutin (quái có thể đã di chuyển).
+func _play_ngo_ultimate() -> void:
+	if _ultimate == null:
+		_ultimate = ComicUltimate.new()
+		add_child(_ultimate)
+	if _ultimate.is_playing() or _phan_than_fx.is_playing():
+		return
+	_ultimate.play(NGO_CUTIN, NGO_ULT_CUES)
+	await _ultimate.cutin_finished
+	if not is_instance_valid(_phan_than_fx) or not is_instance_valid(main_ui):
+		return
+	var target := Vector2.INF
+	var e: Node2D = field.front_enemy()
+	if e != null:
+		target = Vector2(e.position.x - 40.0, e.position.y - 124.0)
+	_clone_wave.begin(field)
+	_phan_than_fx.play(main_ui.get_node("Hero"), target, NGO_ULT_DASH_FRAME, NGO_ULT_HIT_AFTER)
 
 
 ## Nhát chém của Deadline Sprint: nhát đầu (index 0) là "va chạm đầu" -> đánh quái gần nhất + gọi đợt phân thân Target;

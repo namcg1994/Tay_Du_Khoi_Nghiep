@@ -49,7 +49,9 @@ func _ready() -> void:
 
 
 ## hero: node Hero (Control). target: điểm đích theo toạ độ node này (bỏ trống = trước mặt Hero).
-func play(hero: Control, target: Vector2 = Vector2.INF) -> void:
+## from_frame: bắt đầu từ khung này (Comic Ultimate dùng 6: cutin đã thay phần nạp chiêu khung 00-05).
+## hit_after > 0: chỉnh tốc độ để nhát trúng đầu rơi đúng hit_after giây sau khi bắt đầu.
+func play(hero: Control, target: Vector2 = Vector2.INF, from_frame: int = 0, hit_after: float = -1.0) -> void:
 	stop()
 	_hero = hero
 	_hero_alpha = hero.modulate.a
@@ -60,7 +62,17 @@ func play(hero: Control, target: Vector2 = Vector2.INF) -> void:
 	_sprite.position = _origin + FRAME_OFFSET
 	_sprite.visible = true
 	hero.modulate.a = 0.0
+	_sprite.speed_scale = 1.0
+	if hit_after > 0.0:
+		var sf := _sprite.sprite_frames
+		var t := 0.0
+		for f in range(from_frame, int(HIT_FRAMES[0])):
+			t += sf.get_frame_duration(&"cast", f)
+		t /= sf.get_animation_speed(&"cast")
+		_sprite.speed_scale = maxf(t / hit_after, 0.1)
 	_sprite.play(&"cast")
+	if from_frame > 0:
+		_sprite.frame = from_frame
 
 
 ## Dừng ngay, hiện lại Hero.
@@ -83,7 +95,7 @@ func _on_frame() -> void:
 		var left := 0.0
 		for f in range(RETURN_FRAME, _sprite.sprite_frames.get_frame_count(&"cast")):
 			left += _sprite.sprite_frames.get_frame_duration(&"cast", f)
-		left /= _sprite.sprite_frames.get_animation_speed(&"cast")
+		left /= _sprite.sprite_frames.get_animation_speed(&"cast") * maxf(_sprite.speed_scale, 0.01)
 		_return_tw = create_tween()
 		_return_tw.tween_property(_sprite, "position:x", _origin.x + FRAME_OFFSET.x - RETURN_DX, left) \
 				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
