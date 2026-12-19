@@ -1,0 +1,11 @@
+Sa Tăng • Comic Ultimate "Hành Lý Quá Cân" — mốc thời gian (giây, tính từ lúc bấm skill Hành Lý Quá Cân)
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. Sửa số ở đây thì sửa cả ST_ULT_CUES trong assets/ui/main/main_screen.gd.
+
+0.00  ult_start   màn tối dần (0.24 s)
+0.24  cutin_in    cutin 540x960 bắt đầu (khung 001), phủ kín màn dọc
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ HÀNH LÝ QUÁ CÂN
+1.12  cutin_out   khung 013-020 cutin vỡ kính rồi tan (khung 020 trống)
+1.44  hanh_ly     hết cutin, Sa Tăng tung Hành Lý Quá Cân (hồi chiêu tính từ đây; vali chạm đất ~2.72 s)
+
+Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).
+Chưa có SFX: comic_ultimate.gd vẫn phát tín hiệu sfx_cue(id) ở từng mốc, khi có file thì thêm bảng âm thanh như DT_ULT_SFX.
