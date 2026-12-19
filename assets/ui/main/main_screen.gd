@@ -48,7 +48,13 @@ const DT_SFX_READY := "09_HoiChieu"   # Coaching hồi xong, sẵn sàng tung l�
 ## Comic Ultimate của Bát Giới "Nạp Năng Lượng Giờ Trưa": 20 khung 540x960, cùng nhịp Ngộ Không (khung 012 giữ 440 ms),
 ## cutin 0.24-1.44 s, hết cutin mới tung Nghỉ Trưa (mốc: assets/fx/bat_gioi/comic_ultimate/Timing.txt).
 const BG_CUTIN := preload("res://assets/fx/bat_gioi/comic_ultimate/FX_BatGioi_ComicUltimate_Cutin_v01.tres")
-const BG_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "nghi_trua": 1.44}
+const BG_ULT_CUES := {"pop": 0.44, "cutin_hold": 0.68, "cutin_out": 1.12, "nghi_trua": 1.44}
+const BG_SFX_DIR := "res://assets/sfx/bat_gioi/ultimate/SFX_BatGioi_Ult_%s.wav"
+## Mốc -> file SFX (xem assets/fx/bat_gioi/comic_ultimate/Timing.txt). Mốc trong skill = "nghi_trua" + khung Nghỉ Trưa (30 fps):
+## bite khung 16 (miếng cắn đầu), burp khung 35 (pose No, ợ), share effect_frame (pose Chia, áp buff), def_up/atk_up ngay sau.
+const BG_ULT_SFX := {"cutin_in": "01_BongBong", "pop": "02_BatNay", "cutin_hold": "03_DoiBung", "cutin_out": "01_BongBong",
+		"bite": "04_Ngoam", "burp": "05_O", "share": "06_ChiaSe", "def_up": "07_TangThu", "atk_up": "08_TangCong"}
+const BG_SKILL_FRAMES := {"bite": 16.0, "burp": 35.0, "def_up": 47.0, "atk_up": 51.0}
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -519,7 +525,7 @@ func cast_nghi_trua() -> bool:
 			add_child(_ultimate)
 		if _ultimate.is_playing():
 			return false                      # đang chiếu cutin (của Bát Giới hoặc hero khác)
-		_ultimate.play(BG_CUTIN, BG_ULT_CUES)
+		_ultimate.play(BG_CUTIN, _bg_ult_cues(), _bg_ult_sounds())
 		_start_nghi_trua_after_cutin()
 		return true
 	_start_nghi_trua()
@@ -648,6 +654,26 @@ var _ngo_sfx_cache := {}
 
 
 var _dt_sfx_cache := {}
+var _bg_sfx_cache := {}
+
+
+func _bg_ult_sounds() -> Dictionary:
+	if _bg_sfx_cache.is_empty():
+		for id in BG_ULT_SFX:
+			var st := load(BG_SFX_DIR % BG_ULT_SFX[id]) as AudioStream
+			if st != null:
+				_bg_sfx_cache[id] = st
+	return _bg_sfx_cache
+
+
+## Mốc Ultimate Bát Giới: cutin + các khung chính của Nghỉ Trưa (tính từ lúc hết cutin).
+func _bg_ult_cues() -> Dictionary:
+	var c: float = BG_ULT_CUES["nghi_trua"]
+	var cues := BG_ULT_CUES.duplicate()
+	for id in BG_SKILL_FRAMES:
+		cues[id] = c + nghi_trua.frame_time(BG_SKILL_FRAMES[id])
+	cues["share"] = c + nghi_trua.effect_time()
+	return cues
 var _sfx_player: AudioStreamPlayer
 
 

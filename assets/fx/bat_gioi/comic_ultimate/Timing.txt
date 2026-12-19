@@ -1,11 +1,17 @@
 Trư Bát Giới • Comic Ultimate "Nạp Năng Lượng Giờ Trưa" — mốc thời gian (giây, tính từ lúc bấm skill Nghỉ Trưa)
-Không có readme riêng nên dùng cùng nhịp với Ngộ Không. Sửa số ở đây thì sửa cả BG_ULT_CUES trong assets/ui/main/main_screen.gd.
+Không có readme riêng nên dùng cùng nhịp với Ngộ Không. File SFX ghép theo thứ tự tên file 01-08 (assets/sfx/bat_gioi/ultimate/). Sửa số ở đây thì sửa cả BG_ULT_CUES / BG_ULT_SFX / BG_SKILL_FRAMES trong assets/ui/main/main_screen.gd.
 
-0.00  ult_start   màn tối dần (0.24 s)
-0.24  cutin_in    cutin 540x960 bắt đầu (khung 001, bong bóng tròn bung ra)
-0.68  cutin_hold  khung 012 giữ 440 ms, chữ NẠP NĂNG LƯỢNG GIỜ TRƯA
-1.12  cutin_out   khung 013-020 cutin vỡ thành bong bóng rồi tan
-1.44  nghi_trua   hết cutin, Bát Giới tung Nghỉ Trưa (hồi chiêu tính từ đây; buff cả đội ~2.94 s)
+0.00  ult_start   màn tối dần (0.24 s)                                            (không SFX)
+0.24  cutin_in    cutin 540x960 bắt đầu (khung 001, bong bóng tròn bung ra)        SFX 01_BongBong
+0.44  pop         khung 006: Bát Giới hiện đủ hình, bật nảy                       SFX 02_BatNay
+0.68  cutin_hold  khung 012 giữ 440 ms, chữ NẠP NĂNG LƯỢNG GIỜ TRƯA               SFX 03_DoiBung
+1.12  cutin_out   khung 013-020 cutin vỡ thành bong bóng rồi tan                  SFX 01_BongBong (dùng lại)
+1.44  nghi_trua   hết cutin, Bát Giới tung Nghỉ Trưa (hồi chiêu tính từ đây)      (không SFX)
+1.97  bite        khung 16 Nghỉ Trưa: miếng cắn đầu                               SFX 04_Ngoam
+2.61  burp        khung 35: pose No, vỗ bụng ợ                                    SFX 05_O
+2.94  share       khung 45 (effect_frame): pose Chia, áp buff cả đội              SFX 06_ChiaSe
+3.01  def_up      khung 47: khiên thủ hiện                                        SFX 07_TangThu
+3.14  atk_up      khung 51: lửa công hiện                                         SFX 08_TangCong
 
 Cutin: 25 fps (40 ms/khung), riêng khung 012 giữ 440 ms; tổng 19 x 40 + 440 = 1200 ms (0.24 -> 1.44).
-Chưa có SFX: comic_ultimate.gd vẫn phát tín hiệu sfx_cue(id) ở từng mốc, khi có file thì thêm bảng âm thanh như ST_ULT_SFX.
+Mốc trong skill tính từ khung Nghỉ Trưa (data/game_config.json, 30 fps), đổi khung ở đó thì tiếng đi theo.
