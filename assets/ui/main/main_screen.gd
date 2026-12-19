@@ -45,6 +45,10 @@ const DT_SFX_DIR := "res://assets/sfx/duong_tang/ultimate/SFX_DuongTang_Ult_%s.w
 const DT_ULT_SFX := {"ult_start": "01_Kinh", "cutin_in": "02_Cham", "cutin_hold": "03_GiacNgo", "coaching": "04_Mo",
 		"lotus": "05_HoaSen", "ripple": "06_LanSong", "shield": "07_Khien", "stun": "08_Choang"}
 const DT_SFX_READY := "09_HoiChieu"   # Coaching hồi xong, sẵn sàng tung lại
+## Comic Ultimate của Bát Giới "Nạp Năng Lượng Giờ Trưa": 20 khung 540x960, cùng nhịp Ngộ Không (khung 012 giữ 440 ms),
+## cutin 0.24-1.44 s, hết cutin mới tung Nghỉ Trưa (mốc: assets/fx/bat_gioi/comic_ultimate/Timing.txt).
+const BG_CUTIN := preload("res://assets/fx/bat_gioi/comic_ultimate/FX_BatGioi_ComicUltimate_Cutin_v01.tres")
+const BG_ULT_CUES := {"cutin_hold": 0.68, "cutin_out": 1.12, "nghi_trua": 1.44}
 const COACHING_VFX_PATH := "res://assets/fx/duong_tang/coaching/coaching_vfx.tscn"
 const CoachingSkill := preload("res://core/skills/coaching_skill.gd")
 const NghiTruaSkill := preload("res://core/skills/nghi_trua_skill.gd")
@@ -509,6 +513,27 @@ func cast_nghi_trua() -> bool:
 		if upgrade_panel != null and nghi_trua.cooldown_left > 0.0:
 			upgrade_panel.toast("Bát Giới còn %ds nữa mới được nghỉ trưa tiếp!" % ceili(nghi_trua.cooldown_left), C_BAD)
 		return false
+	if USE_COMIC_ULTIMATE:
+		if _ultimate == null:
+			_ultimate = ComicUltimate.new()
+			add_child(_ultimate)
+		if _ultimate.is_playing():
+			return false                      # đang chiếu cutin (của Bát Giới hoặc hero khác)
+		_ultimate.play(BG_CUTIN, BG_ULT_CUES)
+		_start_nghi_trua_after_cutin()
+		return true
+	_start_nghi_trua()
+	return true
+
+
+func _start_nghi_trua_after_cutin() -> void:
+	await _ultimate.cutin_finished
+	if nghi_trua.is_ready():
+		_start_nghi_trua()
+
+
+## Phần tung Nghỉ Trưa thật (sau cutin): hồi chiêu, logic buff và VFX.
+func _start_nghi_trua() -> void:
 	if _nghi_trua_fx == null:
 		_nghi_trua_fx = _scene(NGHI_TRUA_VFX_PATH).instantiate()
 		main_ui.add_child(_nghi_trua_fx)          # thêm sau Hero => vẽ đè lên Hero
@@ -523,7 +548,6 @@ func cast_nghi_trua() -> bool:
 		if h != null:
 			allies.append(h)
 	_nghi_trua_fx.play(main_ui.get_node("Hero_BatGioi"), allies)
-	return true
 
 
 func _on_nghi_trua_buff(atk_m: float, def_m: float) -> void:
