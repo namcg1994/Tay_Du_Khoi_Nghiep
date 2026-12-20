@@ -30,13 +30,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAD = 6
 FPS = 10                 # 4 khung => 10 fps ~ một chu kỳ 0,4 s
 BG_TOL = 38              # sai khác màu tối đa so với màu nền để coi là nền
+HOLE_MIN = 400           # lỗ nền kẹp kín (--holes) phải đủ lớn (px ở ảnh gốc)
 
 
 def pascal(eid):
     return "".join(w.capitalize() for w in eid.split("_"))
 
 
-def remove_bg(im, tol=BG_TOL):
+def remove_bg(im, tol=BG_TOL, hole_tol=0):
     """Flood-fill từ mọi pixel mép có màu gần màu nền (trung bình 4 góc) => alpha 0. Mép mềm: pixel sát nền giảm alpha."""
     im = im.convert("RGBA")
     w, h = im.size
@@ -65,6 +66,26 @@ def remove_bg(im, tol=BG_TOL):
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx]:
                 q.append((nx, ny))
+    # lỗ nền bị kẹp kín (vd giữa 2 nhân vật đứng sát nhau): chỉ khi bật --holes <tol>. Vùng liền >= HOLE_MIN px
+    # gần đúng màu nền => xoá. TẮT mặc định vì da/lông xám nhạt của nhân vật dễ bị ăn thủng.
+    for sy in range(h):
+        for sx in range(w):
+            i = sy * w + sx
+            if not hole_tol or seen[i] or px[sx, sy][3] == 0 or dist(px[sx, sy]) > hole_tol:
+                continue
+            comp, q2 = [], deque([(sx, sy)])
+            seen[i] = 1
+            while q2:
+                x, y = q2.popleft()
+                comp.append((x, y))
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    j = ny * w + nx
+                    if 0 <= nx < w and 0 <= ny < h and not seen[j] and px[nx, ny][3] and dist(px[nx, ny]) <= hole_tol:
+                        seen[j] = 1
+                        q2.append((nx, ny))
+            if len(comp) >= HOLE_MIN:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
     # mép mềm: pixel đặc kề nền mà màu còn gần nền thì giảm alpha (bớt viền xám/xanh)
     out = im.copy()
     op = out.load()
@@ -107,27 +128,35 @@ def strip_shadow(im, band=0.22, sat_max=14, lum_min=90):
     return im
 
 
-def drop_specks(im, min_px=200):
-    """Xoá cụm điểm rời nhỏ (bụi bóng còn sót, nhiễu) có diện tích < min_px; giữ đạo cụ rời lớn (gió, bỏng ngô...)."""
+def drop_specks(im, min_px=200, edge_frac=0.03):
+    """Xoá cụm điểm rời: nhỏ hơn min_px (bụi bóng, nhiễu), hoặc chạm mép ô mà nhỏ hơn edge_frac x cụm lớn nhất
+    (mẩu khói/hiệu ứng của khung bên cạnh bị cắt sang). Giữ đạo cụ rời lớn (gió, bỏng ngô...)."""
     w, h = im.size
     px = im.load()
     seen = bytearray(w * h)
+    comps = []
     for sy in range(h):
         for sx in range(w):
             if seen[sy * w + sx] or px[sx, sy][3] == 0:
                 continue
             comp, q = [], deque([(sx, sy)])
             seen[sy * w + sx] = 1
+            edge = False
             while q:
                 x, y = q.popleft()
                 comp.append((x, y))
+                if x in (0, w - 1) or y in (0, h - 1):
+                    edge = True
                 for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                     if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny][3] > 0:
                         seen[ny * w + nx] = 1
                         q.append((nx, ny))
-            if len(comp) < min_px:
-                for x, y in comp:
-                    px[x, y] = (0, 0, 0, 0)
+            comps.append((comp, edge))
+    big = max((len(c) for c, _ in comps), default=0)
+    for comp, edge in comps:
+        if len(comp) < min_px or (edge and len(comp) < big * edge_frac):
+            for x, y in comp:
+                px[x, y] = (0, 0, 0, 0)
     return im
 
 
@@ -191,6 +220,8 @@ def main():
     ap.add_argument("--height", type=float, default=196.0, help="chiều cao hiển thị trong game (px)")
     ap.add_argument("--hit", type=float, default=56.0, help="hit_radius (px)")
     ap.add_argument("--scale", type=float, default=0.5, help="thu nhỏ khung khi xuất cho game")
+    ap.add_argument("--holes", type=int, default=0, metavar="TOL",
+                    help="xoá cả lỗ nền bị kẹp kín (2 nhân vật sát nhau), TOL ~10; kiểm tra lại ảnh REF sau khi bật")
     ap.add_argument("--keep-shadow", action="store_true", help="giữ bóng đổ vẽ sẵn (mặc định xoá, game tự vẽ bóng)")
     a = ap.parse_args()
 
@@ -203,15 +234,15 @@ def main():
     # source/ không cho Godot import
     open(os.path.join(src_dir, ".gdignore"), "a").close()
 
-    sheet = raw if a.bg == "alpha" else remove_bg(raw)
-    if not a.keep_shadow:
-        sheet = strip_shadow(sheet)
-    sheet = drop_specks(sheet)
+    sheet = raw if a.bg == "alpha" else remove_bg(raw, hole_tol=a.holes)
     cw, ch = sheet.width / a.cols, sheet.height / a.rows
     cells, info = [], []
     for r in range(a.rows):
         for c in range(a.cols):
             cell = sheet.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+            if not a.keep_shadow:
+                cell = strip_shadow(cell)          # theo từng ô: sheet 2x2 có bóng ở giữa ảnh
+            cell = drop_specks(cell)
             bb = cell.getchannel("A").point(lambda v: 255 if v > 10 else 0).getbbox()
             if bb is None:
                 raise SystemExit(f"Khung {len(cells) + 1} trống - kiểm tra --cols/--rows hoặc --bg")
