@@ -20,8 +20,8 @@ Quy trình gợi ý để giữ đồng bộ:
      làm ảnh tham chiếu. Prompt đã ghi rõ phải bám ảnh tham chiếu.
   3. Đặt tên file nguồn: SRC_<TenQuai>_RunSheet_v01.png trong assets/enemies/<id>/source/.
 
-Lưu ý code: sheet cũ nhìn PHẢI và chuot_tieu_yeu.gd đang flip_h = true. Sheet sinh từ script này nhìn TRÁI,
-nên scene của quái mới phải để flip_h = false (hoặc lật ảnh khi build).
+Đưa vào game: python3 -I tools/build_enemy_run.py <id> <sheet.png> --bg gray
+  => tách nền, căn khung, tạo CHAR/DATA + <id>.gd/.tscn với sheet_frames = 4, sheet_faces_right = false (không lật).
 """
 import argparse
 import json
