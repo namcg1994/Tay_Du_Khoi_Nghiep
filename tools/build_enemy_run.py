@@ -107,6 +107,30 @@ def strip_shadow(im, band=0.22, sat_max=14, lum_min=90):
     return im
 
 
+def drop_specks(im, min_px=200):
+    """Xoá cụm điểm rời nhỏ (bụi bóng còn sót, nhiễu) có diện tích < min_px; giữ đạo cụ rời lớn (gió, bỏng ngô...)."""
+    w, h = im.size
+    px = im.load()
+    seen = bytearray(w * h)
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy * w + sx] or px[sx, sy][3] == 0:
+                continue
+            comp, q = [], deque([(sx, sy)])
+            seen[sy * w + sx] = 1
+            while q:
+                x, y = q.popleft()
+                comp.append((x, y))
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny][3] > 0:
+                        seen[ny * w + nx] = 1
+                        q.append((nx, ny))
+            if len(comp) < min_px:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def body_center_x(cell):
     a = cell.getchannel("A")
     box = a.point(lambda v: 255 if v > 40 else 0).getbbox()
@@ -182,6 +206,7 @@ def main():
     sheet = raw if a.bg == "alpha" else remove_bg(raw)
     if not a.keep_shadow:
         sheet = strip_shadow(sheet)
+    sheet = drop_specks(sheet)
     cw, ch = sheet.width / a.cols, sheet.height / a.rows
     cells, info = [], []
     for r in range(a.rows):
