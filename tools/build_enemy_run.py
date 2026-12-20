@@ -13,6 +13,7 @@ Các bước:
        source/SRC_<Ten>_RunSheet_v01.png   bản gốc
        CHAR_<Ten>_Run_v01.png              dải khung ngang cho game (giữ hướng TRÁI)
        DATA_<Ten>_Run_v01.json             frames, frame_size, fps, faces = "left"
+       (bóng đổ xám vẽ sẵn dưới chân bị xoá, --keep-shadow để giữ)
        <id>.gd + <id>.tscn                 CHỈ tạo nếu chưa có: kế thừa chuot_tieu_yeu.gd với
                                            sheet_frames = số khung, sheet_faces_right = false (không lật)
      exports/REF_<Ten>_Run_v01.png         ảnh kiểm tra: vạch đất xanh, trục đỏ
@@ -79,6 +80,33 @@ def remove_bg(im, tol=BG_TOL):
     return out
 
 
+def strip_shadow(im, band=0.22, sat_max=14, lum_min=90):
+    """Xoá bóng đổ xám AI vẽ dưới chân (game tự vẽ bóng): flood-fill từ vùng đã trong suốt, chỉ đi qua pixel
+    xám trung tính (ít bão hoà) nằm trong dải đáy `band` của ảnh. Viền nâu/da hồng chặn lại nên không ăn vào nhân vật."""
+    w, h = im.size
+    px = im.load()
+    bb = im.getchannel("A").getbbox()
+    if bb is None:
+        return im
+    y0 = int(bb[3] - (bb[3] - bb[1]) * band)    # dải đáy của phần có hình (không phải của cả ảnh)
+
+    def neutral(c):
+        return c[3] > 0 and max(c[:3]) - min(c[:3]) <= sat_max and sum(c[:3]) / 3 >= lum_min
+
+    seen = bytearray(w * h)
+    q = deque((x, y) for y in range(y0, h) for x in range(w) if px[x, y][3] == 0)
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if not (0 <= nx < w and y0 <= ny < h) or seen[ny * w + nx]:
+                continue
+            seen[ny * w + nx] = 1
+            if neutral(px[nx, ny]):
+                px[nx, ny] = (0, 0, 0, 0)
+                q.append((nx, ny))
+    return im
+
+
 def body_center_x(cell):
     a = cell.getchannel("A")
     box = a.point(lambda v: 255 if v > 40 else 0).getbbox()
@@ -139,6 +167,7 @@ def main():
     ap.add_argument("--height", type=float, default=196.0, help="chiều cao hiển thị trong game (px)")
     ap.add_argument("--hit", type=float, default=56.0, help="hit_radius (px)")
     ap.add_argument("--scale", type=float, default=0.5, help="thu nhỏ khung khi xuất cho game")
+    ap.add_argument("--keep-shadow", action="store_true", help="giữ bóng đổ vẽ sẵn (mặc định xoá, game tự vẽ bóng)")
     a = ap.parse_args()
 
     eid, P = a.enemy_id, pascal(a.enemy_id)
@@ -151,6 +180,8 @@ def main():
     open(os.path.join(src_dir, ".gdignore"), "a").close()
 
     sheet = raw if a.bg == "alpha" else remove_bg(raw)
+    if not a.keep_shadow:
+        sheet = strip_shadow(sheet)
     cw, ch = sheet.width / a.cols, sheet.height / a.rows
     cells, info = [], []
     for r in range(a.rows):
