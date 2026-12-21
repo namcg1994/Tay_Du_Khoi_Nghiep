@@ -223,6 +223,7 @@ def main():
     ap.add_argument("--holes", type=int, default=0, metavar="TOL",
                     help="xoá cả lỗ nền bị kẹp kín (2 nhân vật sát nhau), TOL ~10; kiểm tra lại ảnh REF sau khi bật")
     ap.add_argument("--shadow-band", type=float, default=0.22, help="phần đáy (theo chiều cao hình) quét bóng xám; 1.0 = cả ô (nhóm nhiều nhân vật có bóng lơ lửng)")
+    ap.add_argument("--shadow-sat", type=int, default=14, help="độ bão hoà tối đa của bóng xám (bóng hơi ngả màu thì tăng lên ~28)")
     ap.add_argument("--keep-shadow", action="store_true", help="giữ bóng đổ vẽ sẵn (mặc định xoá, game tự vẽ bóng)")
     a = ap.parse_args()
 
@@ -242,7 +243,7 @@ def main():
         for c in range(a.cols):
             cell = sheet.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
             if not a.keep_shadow:
-                cell = strip_shadow(cell, band=a.shadow_band)          # theo từng ô: sheet 2x2 có bóng ở giữa ảnh
+                cell = strip_shadow(cell, band=a.shadow_band, sat_max=a.shadow_sat)          # theo từng ô: sheet 2x2 có bóng ở giữa ảnh
             cell = drop_specks(cell)
             bb = cell.getchannel("A").point(lambda v: 255 if v > 10 else 0).getbbox()
             if bb is None:
