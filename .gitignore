@@ -1,3 +1,4 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+tools/asset_loop_state.json
